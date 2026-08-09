@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>הדרך ללחם - הצעת מחיר רשמית</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: #f4f6f9; color: #333; }
+        .invoice-box { max-width: 950px; margin: auto; background: #fff; padding: 40px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        
+        /* Header section */
+        .header { display: flex; flex-direction: column; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 20px; margin-bottom: 30px; position: relative; }
+        .logo-container { margin-bottom: 15px; text-align: center; }
+        .logo-container img { max-width: 180px; height: auto; }
+        .invoice-details { position: absolute; right: 0; top: 0; text-align: right; }
+        .invoice-details h2 { margin: 0 0 5px 0; color: #2c3e50; font-size: 24px; text-align: right; }
+        .invoice-details p { margin: 3px 0; color: #666; font-size: 14px; text-align: right; }
+
+        /* Client info section */
+        .client-section { background: #f8f9fa; padding: 20px; border-radius: 6px; margin-bottom: 30px; border-right: 4px solid #2c3e50; }
+        .client-section h3 { margin-top: 0; color: #2c3e50; font-size: 16px; margin-bottom: 15px; }
+        .grid-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 12px; }
+        .form-field { display: flex; flex-direction: column; }
+        .form-field label { font-size: 12px; font-weight: bold; color: #555; margin-bottom: 4px; }
+        .form-field input, .form-field textarea { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; box-sizing: border-box; }
+
+        /* Table section */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: center; font-size: 14px; }
+        th { background-color: #2c3e50; color: white; font-weight: 600; }
+        td select, td input { width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+
+        /* Totals section */
+        .totals-section { display: flex; justify-content: flex-end; margin-top: 20px; }
+        .totals-table { width: 320px; border-collapse: collapse; }
+        .totals-table td { padding: 8px 12px; border: 1px solid #e0e0e0; text-align: left; }
+        .totals-table td:first-child { font-weight: bold; background: #f8f9fa; text-align: right; }
+
+        /* Buttons */
+        .actions { margin-top: 30px; text-align: center; }
+        .btn { padding: 10px 20px; font-size: 16px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; margin: 0 5px; }
+        .btn-add { background-color: #28a745; color: white; }
+        .btn-print { background-color: #007bff; color: white; }
+        .btn-delete { background-color: #dc3545; color: white; padding: 5px 10px; font-size: 12px; }
+
+        /* Print Mode: Hide inputs, show clean text */
+        @media print {
+            body { background: #fff; padding: 0; }
+            .invoice-box { box-shadow: none; padding: 0; max-width: 100%; }
+            .btn, .no-print { display: none !important; }
+            input, select, textarea { border: none !important; background: transparent !important; padding: 0 !important; appearance: none; -webkit-appearance: none; font-size: 14px; color: #000; }
+            #deliveryFee { border: none !important; background: transparent !important; padding: 0 !important; text-align: right !important; font-size: 14px; color: #000; }
+            th { background-color: #2c3e50 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .client-section { background: #fff !important; border: 1px solid #ddd; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="invoice-box">
+
+    <!-- Header -->
+    <div class="header">
+        <div class="invoice-details">
+            <h2>הצעת מחיר</h2>
+            <p><strong>מספר הצעה:</strong> <input type="text" id="quoteNum" value="1001" style="width: 80px; text-align: left; display: inline-block;"></p>
+            <p><strong>תאריך:</strong> <input type="text" id="quoteDate" style="width: 100px; text-align: left; display: inline-block;"></p>
+        </div>
+        <div class="logo-container">
+            <img src="logo.jpg" alt="הדרך ללחם - בית של מאפים" onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='block';">
+            <h2 id="logo-fallback" style="display:none; color:#2c3e50;">הדרך ללחם</h2>
+        </div>
+    </div>
+
+    <!-- Client Info -->
+    <div class="client-section">
+        <h3>פרטי הלקוח / חברה</h3>
+        <div class="grid-row">
+            <div class="form-field">
+                <label>שם לקוח / חברה:</label>
+                <input type="text" id="clientName" placeholder="הכנס שם חברה / לקוח">
+            </div>
+            <div class="form-field">
+                <label>ח.פ / ת.ז:</label>
+                <input type="text" id="clientTaxId" placeholder="מספר ח.פ או ת.ז">
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-field">
+                <label>איש קשר:</label>
+                <input type="text" id="contactPerson" placeholder="שם איש קשר">
+            </div>
+            <div class="form-field">
+                <label>טלפון:</label>
+                <input type="text" id="phone" placeholder="מספר טלפון">
+            </div>
+        </div>
+        <div class="form-field" style="margin-bottom: 12px;">
+            <label>כתובת למשלוח:</label>
+            <input type="text" id="address" placeholder="כתובת מלאה">
+        </div>
+        <div class="grid-row">
+            <div class="form-field">
+                <label>תאריך משלוח/איסוף:</label>
+                <input type="text" id="deliveryDate" placeholder="DD/MM/YYYY">
+            </div>
+            <div class="form-field">
+                <label>אימייל לקוח:</label>
+                <input type="email" id="clientEmail" placeholder="example@email.com">
+            </div>
+        </div>
+    </div>
+
+    <!-- Products Table -->
+    <table id="orderTable">
+        <thead>
+            <tr>
+                <th style="width: 30%;">מוצר</th>
+                <th style="width: 8%;">כמות</th>
+                <th style="width: 15%;">מחיר ליח' (ללא מע"מ)</th>
+                <th style="width: 17%;">הערות שורה</th>
+                <th style="width: 15%;">סה"כ (ללא מע"מ)</th>
+                <th class="no-print" style="width: 8%;">מחק</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <select class="product-select" onchange="updatePrice(this)">
+                        <option value="0">בחר מוצר...</option>
+                        <option value="84.75" data-name="כריכוני ביס קטן">[1001] כריכוני ביס קטן</option>
+<option value="169.49" data-name="כריכוני ביס גדול">[1002] כריכוני ביס גדול</option>
+<option value="105.93" data-name="כריך בייגלה אפוי וחצוי קטן">[1003] כריך בייגלה אפוי וחצוי קטן</option>
+<option value="211.86" data-name="כריך בייגלה אפוי וחצוי גדול">[1004] כריך בייגלה אפוי וחצוי גדול</option>
+<option value="84.75" data-name="פלטה טורטיות קטנה">[1005] פלטה טורטיות קטנה</option>
+<option value="152.54" data-name="פלטה טורטיות גדולה">[1006] פלטה טורטיות גדולה</option>
+<option value="101.69" data-name="טורטיות סושי סלמון">[1007] טורטיות סושי סלמון</option>
+<option value="67.8" data-name="פלטה מיני פוקאצה קטנה">[1008] פלטה מיני פוקאצה קטנה</option>
+<option value="135.59" data-name="פלטה מיני פוקאצה גדולה">[1009] פלטה מיני פוקאצה גדולה</option>
+<option value="67.8" data-name="פלטה מיני פיצה קטנה">[1010] פלטה מיני פיצה קטנה</option>
+<option value="135.59" data-name="פלטה מיני פיצה גדולה">[1011] פלטה מיני פיצה גדולה</option>
+<option value="50.85" data-name="פלטה קוראסונים במשקל קטנה">[1012] פלטה קוראסונים במשקל קטנה</option>
+<option value="101.69" data-name="פלטה קוראסונים במשקל גדולה">[1013] פלטה קוראסונים במשקל גדולה</option>
+<option value="50.85" data-name="פלטה בורקסים במשקל קטנה">[1014] פלטה בורקסים במשקל קטנה</option>
+<option value="101.69" data-name="פלטה בורקסים במשקל גדולה">[1015] פלטה בורקסים במשקל גדולה</option>
+<option value="101.69" data-name="פלטה בורקסים ע"ב חמאה קטנה">[1016] פלטה בורקסים ע"ב חמאה קטנה</option>
+<option value="169.49" data-name="פלטה בורקסים ע"ב חמאה גדולה">[1017] פלטה בורקסים ע"ב חמאה גדולה</option>
+<option value="101.69" data-name="פלטה בית לזית קטנה">[1018] פלטה בית לזית קטנה</option>
+<option value="169.49" data-name="פלטה בית לזית גדולה">[1019] פלטה בית לזית גדולה</option>
+<option value="101.69" data-name="פלטה בורקיטס ממולא">[1020] פלטה בורקיטס ממולא</option>
+<option value="101.69" data-name="פלטה תפו"א ממולא">[1021] פלטה תפו"א ממולא</option>
+<option value="169.49" data-name="פחזניות ממולאות">[1022] פחזניות ממולאות</option>
+<option value="84.75" data-name="מיני סביח בפיתה ביס קטנה">[1023] מיני סביח בפיתה ביס קטנה</option>
+<option value="169.49" data-name="מיני סביח בפיתה ביס גדולה">[1024] מיני סביח בפיתה ביס גדולה</option>
+<option value="84.75" data-name="קוראסון סביח קטן">[1025] קוראסון סביח קטן</option>
+<option value="169.49" data-name="קוראסון סביח גדול">[1026] קוראסון סביח גדול</option>
+<option value="84.75" data-name="קוראסון סלט ביצים קטן">[1027] קוראסון סלט ביצים קטן</option>
+<option value="169.49" data-name="קוראסון סלט ביצים גדול">[1028] קוראסון סלט ביצים גדול</option>
+<option value="84.75" data-name="קוראסון בולגרית קטן">[1029] קוראסון בולגרית קטן</option>
+<option value="169.49" data-name="קוראסון בולגרית גדול">[1030] קוראסון בולגרית גדול</option>
+<option value="84.75" data-name="קוראסון סלמון קטן">[1031] קוראסון סלמון קטן</option>
+<option value="169.49" data-name="קוראסון סלמון גדול">[1032] קוראסון סלמון גדול</option>
+<option value="59.32" data-name="פלטה ירקות קטנה">[1033] פלטה ירקות קטנה</option>
+<option value="84.75" data-name="פלטה ירקות גדולה">[1034] פלטה ירקות גדולה</option>
+<option value="101.69" data-name="סלט גדול">[1035] סלט גדול</option>
+<option value="67.8" data-name="סלט בינוני">[1036] סלט בינוני</option>
+<option value="127.12" data-name="פלטה מיני שקשוקה ולחם">[1037] פלטה מיני שקשוקה ולחם</option>
+<option value="169.49" data-name="פסטה עגבניות">[1038] פסטה עגבניות</option>
+<option value="169.49" data-name="פסטה שמנת פטריות">[1039] פסטה שמנת פטריות</option>
+<option value="169.49" data-name="פסטה רוזה">[1040] פסטה רוזה</option>
+<option value="169.49" data-name="פסטה פסטו">[1041] פסטה פסטו</option>
+<option value="169.49" data-name="תפו"א מוקרם">[1042] תפו"א מוקרם</option>
+<option value="67.8" data-name="שיפודי אנטיפסטי קטן">[1043] שיפודי אנטיפסטי קטן</option>
+<option value="135.59" data-name="שיפודי אנטיפסטי גדול">[1044] שיפודי אנטיפסטי גדול</option>
+<option value="110.17" data-name="מגש מיני פשטידה">[1045] מגש מיני פשטידה</option>
+<option value="25.42" data-name="קיש אישי">[1046] קיש אישי</option>
+<option value="76.27" data-name="קיש בינוני">[1047] קיש בינוני</option>
+<option value="114.41" data-name="קיש גדול">[1048] קיש גדול</option>
+<option value="169.49" data-name="קינוחי כוסות בטעמים">[1049] קינוחי כוסות בטעמים</option>
+<option value="127.12" data-name="פלטה קינוחים קטנה">[1050] פלטה קינוחים קטנה</option>
+<option value="186.44" data-name="פלטה קינוחים גדולה">[1051] פלטה קינוחים גדולה</option>
+<option value="254.24" data-name="פלטה גבינות גדולה">[1052] פלטה גבינות גדולה</option>
+<option value="127.12" data-name="פלטה פירות קטנה">[1053] פלטה פירות קטנה</option>
+<option value="254.24" data-name="פלטה פירות גדולה">[1054] פלטה פירות גדולה</option>
+
+                    </select>
+                </td>
+                <td><input type="number" class="qty" value="1" min="1" oninput="updatePrice(this)"></td>
+                <td class="unit-price">0.00</td>
+                <td><input type="text" class="row-notes" placeholder="הערה..."></td>
+                <td class="row-total">0.00</td>
+                <td class="no-print"><button type="button" class="btn btn-delete" onclick="removeRow(this)">X</button></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="no-print">
+        <button type="button" class="btn btn-add" onclick="addRow()">+ הוסף מוצר</button>
+    </div>
+
+    <!-- Notes / Terms Section -->
+    <div class="terms-section" style="margin-top: 30px; padding: 15px; background: #fdfdfd; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 13px; color: #555;">
+        <h4 style="margin: 0 0 8px 0; color: #2c3e50; font-size: 14px;">תנאים והערות:</h4>
+        <ul style="margin: 0; padding-right: 20px; line-height: 1.6;">
+            <li>הצעת המחיר תקפה ל-14 ימים מיום הפקתה.</li>
+            <li>התשלום יתבצע בהתאם לתנאי האשראי המוסכמים.</li>
+            <li>הזמנה סופית תתבצע מול אישור הזמנה חתום.</li>
+        </ul>
+    </div>
+
+    <!-- Delivery Section -->
+    <div class="delivery-section" style="margin-top: 20px; background: #f8f9fa; padding: 15px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #e0e0e0;">
+        <label for="deliveryFee" style="font-weight: bold; color: #2c3e50; font-size: 14px;">דמי משלוח (כולל מע"מ):</label>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <input type="number" id="deliveryFee" value="0" min="0" step="1" oninput="calculateTotals()" style="width: 120px; padding: 6px; border: 1px solid #ccc; border-radius: 4px; text-align: left; font-size: 14px;">
+            <span>₪</span>
+        </div>
+    </div>
+
+    <!-- Totals -->
+    <div class="totals-section">
+        <table class="totals-table">
+            <tr>
+                <td>סה"כ לפני מע"מ:</td>
+                <td id="subtotal">0.00 ₪</td>
+            </tr>
+            <tr>
+                <td>מע"מ (18%):</td>
+                <td id="vat">0.00 ₪</td>
+            </tr>
+            <tr style="font-size: 16px; font-weight: bold; background: #eef2f7;">
+                <td>סה"כ לתשלום (כולל מע"מ):</td>
+                <td id="total">0.00 ₪</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Print Button -->
+    <div class="actions no-print">
+        <button type="button" class="btn btn-print" onclick="exportPDF()">🖨️ הפקת הצעת מחיר (PDF)</button>
+    </div>
+</div>
+
+<script>
+    // Set today's date automatically in DD/MM/YYYY format
+    const today = new Date();
+    const day = String(today.getDate()).padStart(2, '0');
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const year = today.getFullYear();
+    document.getElementById('quoteDate').value = day + '/' + month + '/' + year;
+
+    function addRow() {
+        const table = document.getElementById('orderTable').getElementsByTagName('tbody')[0];
+        const newRow = table.rows[0].cloneNode(true);
+        newRow.querySelector('.qty').value = 1;
+        newRow.querySelector('.unit-price').innerText = '0.00';
+        newRow.querySelector('.row-total').innerText = '0.00';
+        newRow.querySelector('.row-notes').value = '';
+        newRow.querySelector('.product-select').selectedIndex = 0;
+        table.appendChild(newRow);
+    }
+
+    function removeRow(btn) {
+        const row = btn.closest('tr');
+        const tableBody = row.parentElement;
+        if (tableBody.rows.length > 1) {
+            row.remove();
+            calculateTotals();
+        } else {
+            alert('חייב להישאר לפחות מוצר אחד בהצעת המחיר.');
+        }
+    }
+
+    function updatePrice(el) {
+        const row = el.closest('tr');
+        const select = row.querySelector('.product-select');
+        const priceExcl = parseFloat(select.value) || 0;
+        const qty = parseFloat(row.querySelector('.qty').value) || 0;
+        
+        row.querySelector('.unit-price').innerText = priceExcl.toFixed(2);
+        
+        const totalExcl = priceExcl * qty;
+        row.querySelector('.row-total').innerText = totalExcl.toFixed(2);
+        calculateTotals();
+    }
+
+    function calculateTotals() {
+        let subtotalExcl = 0;
+        document.querySelectorAll('.row-total').forEach(cell => {
+            subtotalExcl += parseFloat(cell.innerText) || 0;
+        });
+        const productsVat = subtotalExcl * 0.18;
+        
+        const deliveryIncl = parseFloat(document.getElementById('deliveryFee').value) || 0;
+        const deliveryExcl = deliveryIncl / 1.18;
+        const deliveryVat = deliveryIncl - deliveryExcl;
+
+        const finalExcl = subtotalExcl + deliveryExcl;
+        const finalVat = productsVat + deliveryVat;
+        const totalIncl = finalExcl + finalVat;
+
+        document.getElementById('subtotal').innerText = finalExcl.toFixed(2) + ' ₪';
+        document.getElementById('vat').innerText = finalVat.toFixed(2) + ' ₪';
+        document.getElementById('total').innerText = totalIncl.toFixed(2) + ' ₪';
+    }
+
+    function exportPDF() {
+        const clientName = document.getElementById('clientName').value.trim();
+        if (clientName) {
+            document.title = "הצעת_מחיר_" + clientName.replace(/\s+/g, '_');
+        } else {
+            document.title = "הצעת_מחיר_הדרך_ללחם";
+        }
+        window.print();
+    }
+</script>
+
+</body>
+</html>
