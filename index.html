@@ -227,6 +227,10 @@
                 <td>מע"מ (18%):</td>
                 <td id="vat">0.00 ₪</td>
             </tr>
+            <tr>
+                <td>עיגול המחיר:</td>
+                <td id="rounding">0.00 ₪</td>
+            </tr>
             <tr style="font-size: 16px; font-weight: bold; background: #eef2f7;">
                 <td>סה"כ לתשלום (כולל מע"מ):</td>
                 <td id="total">0.00 ₪</td>
@@ -298,9 +302,14 @@
         const finalVat = productsVat + deliveryVat;
         const totalIncl = finalExcl + finalVat;
 
+        // Standard rounding to nearest integer (down if < .5, up if >= .5)
+        const finalTotal = Math.round(totalIncl);
+        const roundingDiff = finalTotal - totalIncl;
+
         document.getElementById('subtotal').innerText = finalExcl.toFixed(2) + ' ₪';
         document.getElementById('vat').innerText = finalVat.toFixed(2) + ' ₪';
-        document.getElementById('total').innerText = totalIncl.toFixed(2) + ' ₪';
+        document.getElementById('rounding').innerText = (roundingDiff >= 0 ? '+' : '') + roundingDiff.toFixed(2) + ' ₪';
+        document.getElementById('total').innerText = finalTotal + ' ₪';
     }
 
     function exportPDF() {
