@@ -55,7 +55,7 @@
 
         /* Print Mode - Extremely Tightened for 1 Page A4 on Mobile */
         @media print {
-            @page { size: A4; margin: 0.5cm; } /* הקטנת שוליים כללית למקסימום מקום */
+            @page { size: A4; margin: 0.5cm; }
             body { background: #fff; padding: 0; margin: 0; }
             .invoice-box { 
                 box-shadow: none; 
@@ -104,9 +104,8 @@
             .totals-section { margin-top: 6px !important; }
             .totals-table td { padding: 3px 6px !important; font-size: 11px !important; }
 
-            /* Print Reset - iPhone specific fixes */
+            /* Print Reset */
             .btn, .no-print { display: none !important; }
-            input::placeholder, textarea::placeholder { color: transparent !important; }
             input, textarea { 
                 border: none !important; 
                 background: transparent !important; 
@@ -119,15 +118,12 @@
                 resize: none; 
                 overflow: visible !important; 
                 height: auto !important; 
-                min-width: 0 !important; /* מונע פריצת גבולות בטבלה */
+                min-width: 0 !important;
                 appearance: none !important; 
                 -webkit-appearance: none !important;
             }
             #deliveryFee { text-align: right !important; }
-            
-            /* Fix specifically for email field cutoff */
             #clientEmail { direction: ltr !important; text-align: right !important; }
-
             th { background-color: #2c3e50 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .client-section { background: #f8f9fa !important; border: 1px solid #2c3e50; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             table { width: 100%; table-layout: fixed; }
@@ -197,7 +193,6 @@
             </div>
             <div class="form-field">
                 <label>אימייל לקוח:</label>
-                <!-- הוספת תכונות שמונעות חיתוך טקסט אנגלי בדפדפן -->
                 <input type="email" id="clientEmail" placeholder="example@email.com" dir="ltr" style="text-align: right;">
             </div>
         </div>
@@ -594,12 +589,19 @@
     }
 
     function exportPDF() {
-        // Fix iOS Safari printing issue by setting the value attributes explicitly
-        document.querySelectorAll('input').forEach(el => {
+        const inputs = document.querySelectorAll('input');
+        const textareas = document.querySelectorAll('textarea');
+
+        // Prepare inputs for iOS Print & Hide Placeholders
+        inputs.forEach(el => {
             el.setAttribute('value', el.value);
+            el.dataset.origPlaceholder = el.getAttribute('placeholder') || '';
+            el.setAttribute('placeholder', '');
         });
-        document.querySelectorAll('textarea').forEach(el => {
+        textareas.forEach(el => {
             el.innerHTML = el.value;
+            el.dataset.origPlaceholder = el.getAttribute('placeholder') || '';
+            el.setAttribute('placeholder', '');
         });
 
         const clientNameInput = document.getElementById('clientName');
@@ -612,6 +614,16 @@
         
         setTimeout(() => {
             window.print();
+            
+            // Restore Placeholders after print dialog opens
+            setTimeout(() => {
+                inputs.forEach(el => {
+                    if (el.dataset.origPlaceholder !== undefined) el.setAttribute('placeholder', el.dataset.origPlaceholder);
+                });
+                textareas.forEach(el => {
+                    if (el.dataset.origPlaceholder !== undefined) el.setAttribute('placeholder', el.dataset.origPlaceholder);
+                });
+            }, 1000);
         }, 100);
     }
 </script>
