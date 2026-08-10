@@ -53,13 +53,13 @@
         .btn-load { background-color: #6c757d; color: white; }
         .btn-delete { background-color: #dc3545; color: white; padding: 5px 10px; font-size: 12px; }
 
-        /* Print Mode - Optimized for A4 Single Page */
+        /* Print Mode - Fixed for iPhone (iOS) and A4 fitting */
         @media print {
-            @page { size: A4; margin: 1cm; }
+            @page { size: A4; margin: 0.8cm; }
             body { background: #fff; padding: 0; margin: 0; }
             .invoice-box { 
                 box-shadow: none; 
-                padding: 20px; 
+                padding: 15px; 
                 max-width: 100%; 
                 width: 100%;
                 box-sizing: border-box;
@@ -68,35 +68,55 @@
                 border-radius: 6px;
             }
             
-            /* Compact Header */
-            .header { padding-bottom: 10px !important; margin-bottom: 15px !important; }
-            .header h2 { font-size: 20px !important; margin-bottom: 0 !important; }
-            .invoice-details p { margin: 1px 0 !important; }
-            .logo-container img { max-width: 130px !important; }
+            .autocomplete-container { position: static !important; }
             
-            /* Compact Client Section - INLINE LAYOUT */
-            .client-section { padding: 10px 15px !important; margin-bottom: 15px !important; border-width: 1px !important; }
-            .client-section h3 { margin-bottom: 8px !important; font-size: 15px !important; }
-            .grid-row { margin-bottom: 4px !important; gap: 10px !important; }
+            /* Compact Header */
+            .header { padding-bottom: 8px !important; margin-bottom: 12px !important; }
+            .header h2 { font-size: 18px !important; margin-bottom: 0 !important; }
+            .invoice-details p { margin: 1px 0 !important; }
+            .logo-container img { max-width: 110px !important; }
+            .company-details { font-size: 12px !important; }
+            .company-details strong { font-size: 14px !important; }
+            
+            /* Compact Client Section */
+            .client-section { padding: 8px 12px !important; margin-bottom: 12px !important; border-width: 1px !important; }
+            .client-section h3 { margin-bottom: 6px !important; font-size: 14px !important; }
+            .grid-row { margin-bottom: 3px !important; gap: 8px !important; }
             
             .form-field { flex-direction: row !important; align-items: baseline; }
-            .form-field label { margin-bottom: 0 !important; margin-left: 6px; white-space: nowrap; font-size: 13px; color: #2c3e50; }
-            .full-width { margin-bottom: 4px !important; }
-            .notes-field { margin-top: 4px !important; }
+            .form-field label { margin-bottom: 0 !important; margin-left: 6px; white-space: nowrap; font-size: 12px; color: #2c3e50; }
+            .full-width { margin-bottom: 3px !important; }
+            .notes-field { margin-top: 3px !important; }
 
             /* Compact Table */
-            table { margin-bottom: 15px !important; }
-            th, td { padding: 5px !important; font-size: 13px !important; }
+            table { margin-bottom: 10px !important; }
+            th, td { padding: 4px !important; font-size: 12px !important; }
             
-            /* Delivery & Totals */
-            .delivery-section { padding: 10px !important; margin-top: 15px !important; }
-            .totals-section { margin-top: 10px !important; }
-            .totals-table td { padding: 5px 10px !important; font-size: 13px !important; }
+            /* Keep elements together to avoid breaking onto page 2 */
+            .terms-section, .delivery-section, .totals-section { page-break-inside: avoid; }
+            
+            .delivery-section { padding: 8px !important; margin-top: 10px !important; }
+            .totals-section { margin-top: 8px !important; }
+            .totals-table td { padding: 4px 8px !important; font-size: 13px !important; }
 
-            /* Print Reset */
+            /* Print Reset - iPhone specific fixes */
             .btn, .no-print { display: none !important; }
             input::placeholder, textarea::placeholder { color: transparent !important; }
-            input, textarea { border: none !important; background: transparent !important; padding: 0 !important; font-size: 13px; color: #000; font-family: inherit; resize: none; overflow: hidden; height: auto !important; }
+            input, textarea { 
+                border: none !important; 
+                background: transparent !important; 
+                padding: 0 !important; 
+                font-size: 12px; 
+                color: #000 !important; 
+                -webkit-text-fill-color: #000 !important; /* Force text color on iPhone */
+                opacity: 1 !important;
+                font-family: inherit; 
+                resize: none; 
+                overflow: visible !important; 
+                height: auto !important; 
+                appearance: none !important; 
+                -webkit-appearance: none !important; /* Prevents iPhone from hiding inputs */
+            }
             #deliveryFee { text-align: right !important; }
             th { background-color: #2c3e50 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .client-section { background: #f8f9fa !important; border: 1px solid #2c3e50; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -563,6 +583,14 @@
     }
 
     function exportPDF() {
+        // Fix iOS Safari printing issue by setting the value attributes explicitly
+        document.querySelectorAll('input').forEach(el => {
+            el.setAttribute('value', el.value);
+        });
+        document.querySelectorAll('textarea').forEach(el => {
+            el.innerHTML = el.value;
+        });
+
         const clientNameInput = document.getElementById('clientName');
         const clientName = clientNameInput ? clientNameInput.value.trim() : '';
         if (clientName) {
@@ -570,7 +598,10 @@
         } else {
             document.title = "הצעת_מחיר_הדרך_ללחם";
         }
-        window.print();
+        
+        setTimeout(() => {
+            window.print();
+        }, 100);
     }
 </script>
 
