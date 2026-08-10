@@ -52,6 +52,7 @@
 
         /* Buttons */
         .actions { margin-top: 30px; text-align: center; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .catalog-actions { margin-top: 20px; padding-top: 20px; border-top: 1px solid #e0e0e0; text-align: center; }
         .btn { padding: 10px 20px; font-size: 15px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; }
         .btn-add { background-color: #28a745; color: white; }
         .btn-print { background-color: #007bff; color: white; }
@@ -221,7 +222,7 @@
             </div>
             <div class="form-field">
                 <label>שעת משלוח/איסוף:</label>
-                <input type="text" id="deliveryTime" placeholder="HH:MM" dir="ltr" style="text-align: center; padding: 7px; box-sizing: border-box;">
+                <input type="text" id="deliveryTime" placeholder="14:00" dir="ltr" style="text-align: center; padding: 7px; box-sizing: border-box;">
             </div>
         </div>
         <div class="form-field full-width notes-field">
@@ -312,10 +313,22 @@
         <input type="file" id="loadFileInput" style="display: none;" accept=".json,.txt" onchange="loadDraft(event)">
         <button type="button" class="btn btn-print" onclick="exportPDF()">🖨️ הפקת הצעת מחיר (PDF)</button>
     </div>
+
+    <!-- Catalog Management -->
+    <div class="catalog-actions no-print">
+        <h4 style="margin: 0 0 10px 0; color: #555; font-size: 16px;">ניהול קטלוג מוצרים</h4>
+        <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn" style="background-color: #6f42c1; color: white;" onclick="addNewProductToCatalog()">➕ צור פריט חדש</button>
+            <button type="button" class="btn" style="background-color: #fd7e14; color: white;" onclick="updateCatalogItem()">✏️ עדכן פריט קיים</button>
+            <button type="button" class="btn" style="background-color: #343a40; color: white;" onclick="deleteCatalogItem()">🗑️ מחק פריט (לפי מק"ט)</button>
+        </div>
+    </div>
+
 </div>
 
 <script>
-    const productsData = [
+    // רשימת מוצרי הבסיס (המקוריים)
+    const baseProducts = [
         {sku: "1001", name: "כריכוני ביס קטן", price: 84.75},
         {sku: "1002", name: "כריכוני ביס גדול", price: 169.49},
         {sku: "1003", name: "כריך בייגלה אפוי וחצוי קטן", price: 105.93},
@@ -380,7 +393,31 @@
         {sku: "1062", name: "פלטה עלי גפן ושמנת", price: 211.86}
     ];
 
+    let productsData = [];
+
+    function refreshCatalog() {
+        let customProducts = JSON.parse(localStorage.getItem('haderech_custom_products') || '[]');
+        let deletedSkus = JSON.parse(localStorage.getItem('haderech_deleted_skus') || '[]');
+        let productsMap = new Map();
+        
+        // טעינת מוצרי בסיס (אם לא נמחקו)
+        baseProducts.forEach(p => {
+            if (!deletedSkus.includes(p.sku)) productsMap.set(p.sku, { ...p });
+        });
+        
+        // טעינה ודריסה על ידי מוצרים מותאמים אישית / מעודכנים
+        customProducts.forEach(p => {
+            if (!deletedSkus.includes(p.sku)) productsMap.set(p.sku, { ...p });
+        });
+        
+        productsData = Array.from(productsMap.values());
+        // מיון לפי מק"ט מספרי
+        productsData.sort((a, b) => parseInt(a.sku) - parseInt(b.sku));
+    }
+
     document.addEventListener("DOMContentLoaded", function() {
+        refreshCatalog(); // בניית הקטלוג בעליית העמוד
+
         const today = new Date();
         const day = String(today.getDate()).padStart(2, '0');
         const month = String(today.getMonth() + 1).padStart(2, '0');
@@ -411,6 +448,105 @@
             localStorage.setItem('haderech_last_quote_num', val);
         }
     }
+
+    // --- פונקציות ניהול קטלוג ---
+
+    function addNewProductToCatalog() {
+        let maxSku = 1000;
+        productsData.forEach(p => {
+            let s = parseInt(p.sku);
+            if (!isNaN(s) && s > maxSku) maxSku = s;
+        });
+        let nextSku = String(maxSku + 1);
+        
+        let name = prompt(`המק"ט החדש שלך יהיה: ${nextSku}\nהכנס את שם המוצר החדש:`);
+        if (!name || name.trim() === '') return;
+        
+        let priceStr = prompt(`הכנס מחיר ליחידה (ללא מע"מ) עבור "${name.trim()}":`);
+        if (!priceStr) return;
+        
+        let price = parseFloat(priceStr);
+        if (isNaN(price)) {
+            alert("שגיאה: המחיר שהוזן אינו תקין. יש להזין מספרים בלבד.");
+            return;
+        }
+        
+        const newProduct = { sku: nextSku, name: name.trim(), price: price };
+        
+        let customProducts = JSON.parse(localStorage.getItem('haderech_custom_products') || '[]');
+        customProducts.push(newProduct);
+        localStorage.setItem('haderech_custom_products', JSON.stringify(customProducts));
+        
+        refreshCatalog();
+        addRow(`[${newProduct.sku}] ${newProduct.name}`, newProduct.price, 1, '');
+        alert(`מעולה! הפריט "${newProduct.name}" נוסף לקטלוג ולשורה חדשה במסמך.`);
+    }
+
+    function updateCatalogItem() {
+        let skuToUpdate = prompt("הכנס את המק\"ט של הפריט שתרצה לעדכן:");
+        if (!skuToUpdate || skuToUpdate.trim() === '') return;
+        skuToUpdate = skuToUpdate.trim();
+        
+        let existingItem = productsData.find(p => p.sku === skuToUpdate);
+        if (!existingItem) {
+            alert(`לא נמצא פריט עם מק"ט ${skuToUpdate} בקטלוג.`);
+            return;
+        }
+        
+        let newName = prompt(`שם המוצר הנוכחי: ${existingItem.name}\nהכנס שם חדש (או השאר ריק כדי לשמור על הקיים):`, existingItem.name);
+        if (newName === null) return;
+        newName = newName.trim() === '' ? existingItem.name : newName.trim();
+        
+        let newPriceStr = prompt(`מחיר נוכחי: ${existingItem.price} ₪\nהכנס מחיר חדש (או השאר ריק כדי לשמור על הקיים):`, existingItem.price);
+        if (newPriceStr === null) return;
+        let newPrice = newPriceStr.trim() === '' ? existingItem.price : parseFloat(newPriceStr);
+        
+        if (isNaN(newPrice)) {
+            alert("שגיאה: המחיר שהוזן אינו תקין.");
+            return;
+        }
+        
+        const updatedProduct = { sku: skuToUpdate, name: newName, price: newPrice };
+        
+        let customProducts = JSON.parse(localStorage.getItem('haderech_custom_products') || '[]');
+        customProducts = customProducts.filter(p => p.sku !== skuToUpdate);
+        customProducts.push(updatedProduct);
+        localStorage.setItem('haderech_custom_products', JSON.stringify(customProducts));
+        
+        refreshCatalog();
+        alert(`הפריט [${skuToUpdate}] עודכן בהצלחה ל-"${newName}" במחיר ${newPrice} ₪.`);
+    }
+
+    function deleteCatalogItem() {
+        let skuToDelete = prompt("הכנס את המק\"ט של הפריט שתרצה למחוק מהקטלוג:");
+        if (!skuToDelete || skuToDelete.trim() === '') return;
+        skuToDelete = skuToDelete.trim();
+        
+        let existingItem = productsData.find(p => p.sku === skuToDelete);
+        if (!existingItem) {
+            alert(`לא נמצא פריט עם מק"ט ${skuToDelete} בקטלוג.`);
+            return;
+        }
+        
+        if (!confirm(`האם אתה בטוח שברצונך למחוק את הפריט:\n[${existingItem.sku}] ${existingItem.name}\nפעולה זו תעלים אותו מתוצאות החיפוש.`)) {
+            return;
+        }
+        
+        let customProducts = JSON.parse(localStorage.getItem('haderech_custom_products') || '[]');
+        customProducts = customProducts.filter(p => p.sku !== skuToDelete);
+        localStorage.setItem('haderech_custom_products', JSON.stringify(customProducts));
+        
+        let deletedSkus = JSON.parse(localStorage.getItem('haderech_deleted_skus') || '[]');
+        if (!deletedSkus.includes(skuToDelete)) {
+            deletedSkus.push(skuToDelete);
+            localStorage.setItem('haderech_deleted_skus', JSON.stringify(deletedSkus));
+        }
+        
+        refreshCatalog();
+        alert(`הפריט [${skuToDelete}] נמחק מהקטלוג.`);
+    }
+
+    // --- סוף פונקציות הניהול ---
 
     function addRow(productText = '', productPrice = 0, qty = 1, notes = '') {
         const tableBody = document.querySelector('#orderTable tbody');
