@@ -87,8 +87,10 @@ document.documentElement.style.setProperty('--lg',`url(${LOGO})`);
 let BR='',BRD={},BRS=[],ME=null;
 const coLines=()=>[BRD.address,BRD.taxId&&'ח.פ: '+BRD.taxId,...String(BRD.contacts||'').split('\n')].map(x=>String(x||'').trim()).filter(Boolean);
 const SEED=[["1001","כריכוני ביס קטן",84.75],["1002","כריכוני ביס גדול",169.49],["1003","כריך בייגלה אפוי וחצוי קטן",105.93],["1004","כריך בייגלה אפוי וחצוי גדול",211.86],["1005","פלטה טורטיות קטנה",84.75],["1006","פלטה טורטיות גדולה",152.54],["1007","טורטיות סושי סלמון",101.69],["1008","פלטה מיני פוקאצה קטנה",67.8],["1009","פלטה מיני פוקאצה גדולה",135.59],["1010","פלטה מיני פיצה קטנה",67.8],["1011","פלטה מיני פיצה גדולה",135.59],["1012","פלטה קוראסונים במשקל קטנה",50.85],["1013","פלטה קוראסונים במשקל גדולה",101.69],["1014","פלטה בורקסים במשקל קטנה",50.85],["1015","פלטה בורקסים במשקל גדולה",101.69],["1016","פלטה בורקסים ע\"ב חמאה קטנה",101.69],["1017","פלטה בורקסים ע\"ב חמאה גדולה",169.49],["1018","פלטה בית לזית קטנה",101.69],["1019","פלטה בית לזית גדולה",169.49],["1020","פלטה בורקיטס ממולא",101.69],["1021","פלטה תפו\"א ממולא",101.69],["1022","פחזניות ממולאות",169.49],["1023","מיני סביח בפיתה ביס קטנה",84.75],["1024","מיני סביח בפיתה ביס גדולה",169.49],["1025","קוראסון סביח קטן",84.75],["1026","קוראסון סביח גדול",169.49],["1027","קוראסון סלט ביצים קטן",84.75],["1028","קוראסון סלט ביצים גדול",169.49],["1029","קוראסון בולגרית קטן",84.75],["1030","קוראסון בולגרית גדול",169.49],["1031","קוראסון סלמון קטן",84.75],["1032","קוראסון סלמון גדול",169.49],["1033","פלטה ירקות קטנה",59.32],["1034","פלטה ירקות גדולה",84.75],["1035","סלט גדול",101.69],["1036","סלט בינוני",67.8],["1037","פלטה מיני שקשוקה ולחם",127.12],["1038","פסטה עגבניות",169.49],["1039","פסטה שמנת פטריות",169.49],["1040","פסטה רוזה",169.49],["1041","פסטה פסטו",169.49],["1042","תפו\"א מוקרם",169.49],["1043","שיפודי אנטיפסטי קטן",67.8],["1044","שיפודי אנטיפסטי גדול",135.59],["1045","מגש מיני פשטידה",110.17],["1046","קיש אישי",25.42],["1047","קיש בינוני",76.27],["1048","קיש גדול",114.41],["1049","קינוחי כוסות בטעמים",169.49],["1050","פלטה קינוחים קטנה",127.12],["1051","פלטה קינוחים גדולה",186.44],["1052","פלטה גבינות גדולה",254.24],["1053","פלטה פירות קטנה",127.12],["1054","פלטה פירות",296.61],["1055","פלטה עוגות בחושות",110.17],["1056","פלטה סלטים אישיים",169.49],["1057","טאפסים",220.34],["1058","ברוסקטות",203.39],["1059","פלטה מיני פריקסה",228.81],["1060","פלטה קציצות ירק",271.19],["1061","פלטה קציצות בטטה",271.19],["1062","פלטה עלי גפן ושמנת",211.86]];
-const TERMS=['הצעת המחיר תקפה ל-14 ימים מיום הפקתה.','התשלום יתבצע בהתאם לתנאי האשראי המוסכמים.','הזמנה סופית תתבצע מול אישור הזמנה חתום.'];
-const VAT=.18,ST={draft:'טיוטה',sent:'נשלחה',approved:'אושרה',cancelled:'בוטלה'};
+const TERMS0=['הצעת המחיר תקפה ל-14 ימים מיום הפקתה.','התשלום יתבצע בהתאם לתנאי האשראי המוסכמים.','הזמנה סופית תתבצע מול אישור הזמנה חתום.'];
+const PAY=['הקפה','מזומן','העברה בנקאית','כרטיס אשראי','שולם','שולם מהיתרה'];
+const vatNow=()=>BRD.vat??18,vatOf=q=>q.vat??18,termsNow=()=>typeof BRD.terms==='string'?BRD.terms.split('\n').map(x=>x.trim()).filter(Boolean):TERMS0;
+const ST={draft:'טיוטה',sent:'נשלחה',approved:'אושרה',cancelled:'בוטלה'};
 const $=i=>document.getElementById(i),view=$('view'),dlg=$('dlg');
 const h=(t,a,...c)=>{const e=document.createElement(t);for(const k in a||{}){const v=a[k];if(v==null||v===false)continue;if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='value')e.value=v;else e.setAttribute(k,v===true?'':v)}e.append(...c.flat().filter(x=>x!=null&&x!==false&&x!==''));return e};
 const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0},r2=n=>Math.round((n+Number.EPSILON)*100)/100;
@@ -122,8 +124,8 @@ const X=new Map,asked=new Set;let LIM=150,more=false;
 async function history(id){if(!id||asked.has(id))return;asked.add(id);try{const s=await tm(getDocs(query(collection(fs,P('quotes')),where('clientId','==',id),limit(60))));s.docs.forEach(d=>{const q={...d.data(),id:d.id};if(q.deletedAt)return;X.set(d.id,q);if(!S.quotes.has(d.id))S.quotes.set(d.id,q)});relist?.();ed?.sync()}catch(e){asked.delete(id);console.error(e)}}
 const live=()=>[...S.products.values()].filter(p=>!p.archived).sort((a,b)=>num(a.sku)-num(b.sku));
 const prod=sku=>sku?[...S.products.values()].find(p=>p.sku===sku&&!p.archived):null;
-function totals(q){const gross=q.items.reduce((s,i)=>s+r2(num(i.price)*num(i.qty)),0),disc=r2(gross*Math.min(100,Math.max(0,num(q.discount)))/100),fee=q.mode==='pickup'?0:num(q.deliveryFee),fx=fee/(1+VAT),ex=gross-disc+fx,vat=(gross-disc)*VAT+fee-fx,t=ex+vat,total=Math.round(t+1e-9);return{gross,disc,fee,ex,vat,round:r2(total-t),total}}
-const blank=c=>({id:uid(),num:null,date:iso(),status:'draft',clientId:c?.id||null,client:pick(c||{}),mode:'delivery',delDate:'',outTime:'',delTime:'',notes:'',items:[],deliveryFee:0,discount:0});
+function totals(q){const VAT=vatOf(q)/100,gross=q.items.reduce((s,i)=>s+r2(num(i.price)*num(i.qty)),0),disc=r2(gross*Math.min(100,Math.max(0,num(q.discount)))/100),fee=q.mode==='pickup'?0:num(q.deliveryFee),fx=fee/(1+VAT),ex=gross-disc+fx,vat=(gross-disc)*VAT+fee-fx,t=ex+vat,total=Math.round(t+1e-9);return{gross,disc,fee,ex,vat,round:r2(total-t),total}}
+const blank=c=>({id:uid(),num:null,date:iso(),status:'draft',clientId:c?.id||null,client:pick(c||{}),mode:'delivery',delDate:'',outTime:'',delTime:'',notes:'',items:[],deliveryFee:0,discount:0,pay:'',vat:vatNow()});
 const CF=['name','taxId','contact','phone','address','email'];
 function pick(c){return Object.fromEntries(CF.map(k=>[k,String(c[k]||'').trim()]))}
 const fresh=its=>its.map(i=>{const p=prod(i.sku),n={...i};if(p){if(num(i.price)===num(i.base))n.price=p.price;n.base=p.price;n.name=p.name}return n});
@@ -151,11 +153,11 @@ async function save(quiet){
     if(!c){c={id:uid(),...q.client,createdAt:Date.now()};await db.doc('clients/'+c.id).set(c);S.clients.set(c.id,c)}
     else{const up={};for(const k of CF)if(q.client[k]&&q.client[k]!==(c[k]||'')&&(!c[k]||ed?.upd()))up[k]=q.client[k];if(Object.keys(up).length){await db.doc('clients/'+c.id).update(up);S.clients.set(c.id,{...c,...up})}}
     q.clientId=c.id;if(!q.num)q.num=await takeNum();
-    const out={...clone(q),total:totals(q).total,rev:uid(),updatedAt:Date.now(),createdAt:q.createdAt||Date.now()},mark=JSON.stringify(q);tries.add(out.rev);
+    if(q.status==='sent'){if(!q.sentAt)q.sentAt=Date.now()}else if(q.status==='draft')q.sentAt=null;const out={...clone(q),total:totals(q).total,rev:uid(),updatedAt:Date.now(),createdAt:q.createdAt||Date.now()},mark=JSON.stringify(q);tries.add(out.rev);
     await ref.set(out);S.quotes.set(q.id,out);
     q.rev=out.rev;q.createdAt=out.createdAt;q.updatedAt=out.updatedAt;q.total=out.total;
-    if(cur===q){const m=JSON.parse(mark);setDirty(['items','client','notes','status'].some(k=>JSON.stringify(m[k])!==JSON.stringify(q[k])));ed?.sync()}
-    if(!quiet)toast(`הצעה ${q.num} נשמרה`);return true
+    if(cur===q){const m=JSON.parse(mark);setDirty(['items','client','notes','status','pay','date','mode','delDate','outTime','delTime','deliveryFee','discount'].some(k=>JSON.stringify(m[k])!==JSON.stringify(q[k])));ed?.sync()}
+    keepPdf(out);if(!quiet)toast(`הצעה ${q.num} נשמרה`);return true
   }catch(e){console.error(e);toast(errMsg(e));return false}finally{saving=false;ed?.busy(false)}}
 function setDirty(v){dirty=v;ed?.mark();try{v?localStorage.setItem(lsKey(),JSON.stringify(cur)):localStorage.removeItem(lsKey())}catch{}}
 
@@ -170,7 +172,7 @@ const newQuote=c=>{cur=blank(c);dirty=false;go({v:'edit'})},openQuote=q=>{cur=cl
 let relist=null;
 const search=(ph)=>h('input',{id:'find',type:'search',placeholder:ph,'aria-label':ph,value:find,oninput:e=>{find=e.target.value;relist()}});
 const loading=()=>h('p',{class:'m'},'טוען נתונים…');
-const qRow=q=>h('button',{class:'li',onclick:()=>openQuote(q)},h('b',{},q.client.name),h('span',{class:'n'},fm(q.total,0)),h('span',{class:'m'},h('span',{class:'st st-'+q.status},ST[q.status]||''),` · הצעה ${q.num}`+(q.delDate?` · ${q.mode==='pickup'?'איסוף':'משלוח'} ${he(q.delDate)}`:'')),h('span',{class:'m'},he(q.date)));
+const qRow=q=>h('button',{class:'li',onclick:()=>openQuote(q)},h('b',{},q.client.name),h('span',{class:'n'},fm(q.total,0)),h('span',{class:'m'},h('span',{class:'st st-'+q.status},ST[q.status]||''),` · הצעה ${q.num}`+(q.pay?` · ${q.pay}`:'')+(q.delDate?` · ${q.mode==='pickup'?'איסוף':'משלוח'} ${he(q.delDate)}`:'')),h('span',{class:'m'},he(q.date)));
 
 function vQuotes(){const list=h('div',{id:'qlist'}),chips=h('div',{class:'chips'}),foot=h('div',{class:'r',style:'margin-top:22px'});let un=null;try{un=JSON.parse(localStorage.getItem(lsKey())||'null')}catch{}
   const unb=un&&h('div',{class:'note r'},h('span',{class:'g'},`נשארה הצעה שלא נשמרה${un.client?.name?` עבור ${un.client.name}`:''}.`),h('button',{class:'p',onclick:()=>{cur=un;dirty=true;go({v:'edit'})}},'להמשיך'),h('button',{onclick:()=>{try{localStorage.removeItem(lsKey())}catch{}unb.remove()}},'למחוק'));
@@ -206,8 +208,8 @@ async function editClient(c){const v=await open(c?'עריכת לקוח':'לקו�
   const o={id:uid(),createdAt:Date.now(),...(c||{}),...v};try{await db.doc('clients/'+o.id).set(o);S.clients.set(o.id,o);relist?.();toast('הלקוח נשמר');return o}catch(e){toast(errMsg(e))}}
 
 function vCatalog(){const list=h('div',{id:'plist'});view.replaceChildren(h('div',{class:'top'},h('h1',{},'קטלוג ומחירים'),isAdmin()&&h('button',{class:'p',onclick:()=>editProd()},'פריט חדש')),h('p',{class:'m',style:'margin-bottom:12px'},isAdmin()?'שינוי מחיר מתעדכן בכל הסניפים. הצעות שכבר נשמרו נשארות במחיר שלהן.':'המחירים מתעדכנים אוטומטית מההנהלה.'),search('חיפוש לפי שם או מק"ט'),list);
-  relist=()=>{if(!ready.products)return list.replaceChildren(loading());const f=norm(find),a=live().filter(p=>!f||norm(p.name).includes(f)||p.sku.includes(f));list.replaceChildren(...(a.length?a.map(p=>h(isAdmin()?'button':'div',{class:'li',onclick:isAdmin()&&(()=>editProd(p))},h('b',{},p.name),h('span',{class:'n'},fm(p.price)),h('span',{class:'m'},'מק"ט '+p.sku),h('span',{class:'m'},'עם מע"מ '+fm(p.price*(1+VAT))))):[h('div',{class:'empty'},h('h2',{},'לא נמצאו פריטים'))]))};relist()}
-async function editProd(p,name){const ex=field('מחיר ללא מע"מ','p-ex',p?p.price:'',{type:'number',step:'any',min:0,inputmode:'decimal'}),inc=field('מחיר כולל מע"מ','p-inc',p?r2(p.price*(1+VAT)):'',{type:'number',step:'any',min:0,inputmode:'decimal'});
+  relist=()=>{if(!ready.products)return list.replaceChildren(loading());const f=norm(find),a=live().filter(p=>!f||norm(p.name).includes(f)||p.sku.includes(f));list.replaceChildren(...(a.length?a.map(p=>h(isAdmin()?'button':'div',{class:'li',onclick:isAdmin()&&(()=>editProd(p))},h('b',{},p.name),h('span',{class:'n'},fm(p.price)),h('span',{class:'m'},'מק"ט '+p.sku),h('span',{class:'m'},'עם מע"מ '+fm(p.price*(1+vatNow()/100))))):[h('div',{class:'empty'},h('h2',{},'לא נמצאו פריטים'))]))};relist()}
+async function editProd(p,name){const VAT=vatNow()/100,ex=field('מחיר ללא מע"מ','p-ex',p?p.price:'',{type:'number',step:'any',min:0,inputmode:'decimal'}),inc=field('מחיר כולל מע"מ','p-inc',p?r2(p.price*(1+VAT)):'',{type:'number',step:'any',min:0,inputmode:'decimal'});
   ex.lastChild.oninput=e=>inc.lastChild.value=e.target.value===''?'':r2(num(e.target.value)*(1+VAT));inc.lastChild.oninput=e=>ex.lastChild.value=e.target.value===''?'':r2(num(e.target.value)/(1+VAT));
   const v=await open(p?`עריכת פריט ${p.sku}`:'פריט חדש',[h('div',{class:'f'},field('שם הפריט','p-name',p?.name||name,{cls:'full'}),ex,inc),h('p',{class:'m',style:'margin-top:8px'},'אפשר למלא אחד מהמחירים, והשני יחושב לבד.')],[['שמירה',()=>{const n=$('p-name').value.trim(),pr=$('p-ex').value;if(!n){$('p-name').focus();return}if(pr===''||num(pr)<0){$('p-ex').focus();return}return{name:n,price:r2(num(pr))}},'p'],...(p?[['להסיר מהקטלוג','del','d']]:[]),['ביטול',null]]);
   if(!v)return;try{if(v==='del'){if(!await open(`להסיר את ${p.name}?`,h('p',{},'הפריט לא יופיע יותר בחיפוש. הצעות קיימות לא ישתנו.'),[['להסיר',1,'p'],['ביטול',null]]))return;await db.doc('products/'+p.id).update({archived:true});S.products.set(p.id,{...p,archived:true})}
@@ -250,15 +252,16 @@ function vEdit(){relist=null;const q=cur,ch=()=>{setDirty(true);tot()};
   /* totals */
   const sum=h('div',{class:'sum'}),big=h('strong'),fee=bind('דמי משלוח, כולל מע"מ (₪)','q-fee','deliveryFee',{type:'number',min:0,step:'any',inputmode:'decimal'});
   const dd=bind('תאריך מסירה','q-dd','delDate',{type:'date'}),ot=clock('שעת יציאה','q-ot','outTime'),at=clock('שעת הגעה','q-dt','delTime'),late=h('p',{class:'full d',role:'status',hidden:true},'שעת היציאה מאוחרת משעת ההגעה');
-  const tot=()=>{const pk=q.mode==='pickup';ot.hidden=pk;dd.classList.toggle('full',!pk);at.firstChild.data=pk?'שעת מסירה':'שעת הגעה';late.hidden=pk||!q.outTime||!q.delTime||q.outTime<=q.delTime;const t=totals(q),l=(a,b,c)=>h('div',{class:c},h('span',{},a),h('span',{},b));sum.replaceChildren(...[t.disc?l('הנחה',fm(-t.disc)):null,l('סה"כ לפני מע"מ',fm(t.ex)),l('מע"מ 18%',fm(t.vat)),t.round?l('עיגול',fm(t.round)):null,l('לתשלום, כולל מע"מ',fm(t.total,0),'big')].filter(Boolean));big.textContent=fm(t.total,0);fee.hidden=q.mode==='pickup'};
+  const tot=()=>{const pk=q.mode==='pickup';ot.hidden=pk;dd.classList.toggle('full',!pk);at.firstChild.data=pk?'שעת מסירה':'שעת הגעה';late.hidden=pk||!q.outTime||!q.delTime||q.outTime<=q.delTime;const t=totals(q),l=(a,b,c)=>h('div',{class:c},h('span',{},a),h('span',{},b));sum.replaceChildren(...[t.disc?l('הנחה',fm(-t.disc)):null,l('סה"כ לפני מע"מ',fm(t.ex)),l(`מע"מ ${vatOf(q)}%`,fm(t.vat)),t.round?l('עיגול',fm(t.round)):null,l('לתשלום, כולל מע"מ',fm(t.total,0),'big')].filter(Boolean));big.textContent=fm(t.total,0);fee.hidden=q.mode==='pickup'};
+  const pay=h('label',{class:'full'},'תשלום',h('select',{id:'q-pay',onchange:e=>{q.pay=e.target.value;ch()}},['',...PAY].map(p=>h('option',{value:p},p||'לא נבחר'))));pay.lastChild.value=q.pay||'';
   const sb=h('button',{class:'p',onclick:()=>save()},'שמירה'),pb=h('button',{class:'s',onclick:()=>pdfFlow()},'PDF');
   const stat=h('select',{id:'q-status','aria-label':'סטטוס',style:'width:auto',onchange:e=>{q.status=e.target.value;ch();[...ib.children].forEach(x=>x.up())}},Object.entries(ST).map(([k,t])=>h('option',{value:k},t)));stat.value=q.status;
   const mode=h('label',{},'אופן מסירה',h('select',{id:'q-mode',onchange:e=>{q.mode=e.target.value;ch()}},h('option',{value:'delivery'},'משלוח'),h('option',{value:'pickup'},'איסוף עצמי')));mode.lastChild.value=q.mode;
   view.replaceChildren(remote,h('div',{class:'top'},h('div',{},title,state),stat),
     h('section',{},h('h2',{},'לקוח'),cbox),h('section',{},h('h2',{},'פריטים'),em,ib,h('div',{style:'margin-top:14px'},pa)),
     h('section',{},h('h2',{},'מסירה והערות'),h('div',{class:'f'},bind('תאריך ההצעה','q-date','date',{type:'date'}),mode,dd,ot,at,late,bind('הערות להצעה','q-notes','notes',{tag:'textarea',rows:2,cls:'full'}))),
-    h('section',{},h('h2',{},'סיכום'),h('div',{class:'f'},fee,bind('הנחה על המוצרים (%)','q-disc','discount',{type:'number',min:0,max:100,step:'any',inputmode:'decimal'})),sum,
-      h('div',{class:'r',style:'margin-top:24px'},h('button',{class:'s',onclick:async()=>{if(await leave())dup(q)}},'שכפול להצעה חדשה'),h('button',{class:'d',onclick:async()=>{if(!await open('למחוק את ההצעה?',h('p',{},'היא תימחק בכל המכשירים. מנהל יכול לשחזר אותה מסל המחזור.'),[['למחוק',1,'p'],['ביטול',null]]))return;try{if(q.rev)await db.doc('quotes/'+q.id).update({deletedAt:Date.now()});X.delete(q.id);S.quotes.delete(q.id);setDirty(false);cur=null;go({v:'quotes'});toast('ההצעה נמחקה')}catch(e){toast(errMsg(e))}}},'מחיקה'))));
+    h('section',{},h('h2',{},'סיכום'),h('div',{class:'f'},fee,bind('הנחה על המוצרים (%)','q-disc','discount',{type:'number',min:0,max:100,step:'any',inputmode:'decimal'}),pay),sum,
+      h('div',{class:'r',style:'margin-top:24px'},h('button',{class:'s',onclick:async()=>{if(await leave())dup(q)}},'שכפול להצעה חדשה'),h('button',{class:'d',onclick:async()=>{if(!await open('למחוק את ההצעה?',h('p',{},'היא תימחק בכל המכשירים. מנהל יכול לשחזר אותה מסל המחזור.'),[['למחוק',1,'p'],['ביטול',null]]))return;try{if(q.rev)await db.doc('quotes/'+q.id).update({deletedAt:Date.now()});keepPdf({...q,deletedAt:1});X.delete(q.id);S.quotes.delete(q.id);setDirty(false);cur=null;go({v:'quotes'});toast('ההצעה נמחקה')}catch(e){toast(errMsg(e))}}},'מחיקה'))));
   $('barslot').replaceChildren(h('div',{class:'bar'},h('div',{class:'w'},h('div',{class:'g'},h('span',{style:'font-size:14px'},'לתשלום'),big),pb,sb)));$('barslot').firstChild.style.position='static';
   q.items.forEach(i=>ib.append(row(i)));none();
   ed={busy:b=>{sb.disabled=pb.disabled=b;sb.textContent=b?'שומר…':'שמירה'},upd:()=>!updw.hidden&&$('c-upd')?.checked,mark:()=>{state.textContent=dirty?'יש שינויים שלא נשמרו':q.rev?'נשמר במערכת':''},
@@ -270,8 +273,11 @@ $('barslot').style.cssText='position:sticky;bottom:0;z-index:8';
 
 /* ---------- PDF ---------- */
 async function drawQuote(q){await Promise.all(['400','500','700'].map(w=>document.fonts.load(`${w} 20px Rubik`,'אבג abc 123 ₪').catch(()=>{})));
-  const lg=new Image;lg.src=LOGO;await lg.decode();const K=1.6,W=1240,H=1754,M=70,R=W-M,pages=[];let c,x,y;const T=totals(q);
-  const np=()=>{c=document.createElement('canvas');c.width=W*K;c.height=H*K;x=c.getContext('2d');x.scale(K,K);x.fillStyle='#fff';x.fillRect(0,0,W,H);x.direction='rtl';x.textBaseline='alphabetic';pages.push(c);y=M};
+  const lg=new Image;lg.src=LOGO;await lg.decode();
+  /* tighten step by step to stay on one page; below about 7pt it is better to use a second page */
+  for(const[f,pad]of[[1,20],[1,10],[1.12,10],[1.24,8],[1.32,6]]){const p=layout(q,lg,f,pad);if(p.length===1)return p;p.forEach(c=>c.width=0)}return layout(q,lg,1,14)}
+function layout(q,lg,f,pad){const K=1.6/f,W=1240*f,H=1754*f,M=70,R=W-M,ex=W-1240,c0=430+ex*.6,c3=260+ex*.4,pages=[];let c,x,y;const T=totals(q);
+  const np=()=>{c=document.createElement('canvas');c.width=1984;c.height=2806;x=c.getContext('2d');x.scale(K,K);x.fillStyle='#fff';x.fillRect(0,0,W,H);x.direction='rtl';x.textBaseline='alphabetic';pages.push(c);y=M};
   const tx=(s,px,py,o={})=>{x.font=`${o.w||400} ${o.s||21}px Rubik, Arial, sans-serif`;x.fillStyle=o.c||'#171412';x.textAlign=o.a||'right';x.fillText(s,px,py)};
   const wrap=(s,w,o={})=>{x.font=`${o.w||400} ${o.s||21}px Rubik, Arial, sans-serif`;const out=[];for(const l of String(s).split('\n')){let b='';for(let k of l.split(' ')){while(x.measureText(k).width>w&&k.length>1){let n=k.length;while(n>1&&x.measureText(k.slice(0,n)).width>w)n--;if(b){out.push(b);b=''}out.push(k.slice(0,n));k=k.slice(n)}const t=b?b+' '+k:k;if(b&&x.measureText(t).width>w){out.push(b);b=k}else b=t}out.push(b)}return out};
   const need=n=>{if(y+n>H-M-20)np()};
@@ -280,24 +286,24 @@ async function drawQuote(q){await Promise.all(['400','500','700'].map(w=>documen
   const lw=290,lh=lw*lg.height/lg.width;x.drawImage(lg,(W-lw)/2,y-6,lw,lh);
   tx(BRD.name,M,y+24,{w:700,s:22,a:'left'});coLines().forEach((l,i)=>tx(l,M,y+54+i*27,{s:20,a:'left',c:'#4a443d'}));y+=172;
   x.fillStyle='#171412';x.fillRect(M,y,R-M,5);y+=5;
-  const C=q.client,mv=q.mode==='pickup'?'איסוף':'משלוח',kv=[['לקוח',C.name],['ח.פ / ת.ז',C.taxId],['איש קשר',C.contact],['טלפון',C.phone],['כתובת',C.address],['אימייל',C.email],[`תאריך ${mv}`,he(q.delDate)],...(q.mode==='pickup'?[['שעת מסירה',q.delTime]]:[['שעת יציאה',q.outTime],['שעת הגעה',q.delTime]])].filter(a=>a[1]);
+  const C=q.client,mv=q.mode==='pickup'?'איסוף':'משלוח',kv=[['לקוח',C.name],['ח.פ / ת.ז',C.taxId],['איש קשר',C.contact],['טלפון',C.phone],['כתובת',C.address],['אימייל',C.email],[`תאריך ${mv}`,he(q.delDate)],...(q.mode==='pickup'?[['שעת מסירה',q.delTime]]:[['שעת יציאה',q.outTime],['שעת הגעה',q.delTime]]),['תשלום',q.pay]].filter(a=>a[1]);
   const hw=(R-M)/2-20,lines=kv.map(([k,v])=>{x.font='700 21px Rubik, Arial, sans-serif';const kw=x.measureText(k+':').width+10;return{k,kw,l:wrap(v,hw-kw-14)}});
   let bh=26;for(let i=0;i<lines.length;i+=2)bh+=Math.max(lines[i].l.length,lines[i+1]?.l.length||0)*30+8;x.fillStyle='#f8f1de';x.fillRect(M,y,R-M,bh+6);y+=40;
   for(let i=0;i<lines.length;i+=2){let m=1;[lines[i],lines[i+1]].forEach((o,j)=>{if(!o)return;const px=j?M+hw+4:R-18;tx(o.k+':',px,y,{w:700});o.l.forEach((s,n)=>tx(s,px-o.kw,y+n*30));m=Math.max(m,o.l.length)});y+=m*30+8}y+=14;
-  const cols=[['מוצר',430],['כמות',90],['מחיר ליח\'',150],['הערות',260],['סה"כ',170]];
+  const cols=[['מוצר',c0],['כמות',90],['מחיר ליח\'',150],['הערות',c3],['סה"כ',170]];
   const hd=()=>{x.fillStyle='#171412';x.fillRect(M,y,R-M,44);let px=R;cols.forEach(([t,w],i)=>{i===0||i===3?tx(t,px-12,y+30,{w:700,c:'#fff',s:20}):tx(t,px-w/2,y+30,{w:700,c:'#fff',s:20,a:'center'});px-=w});y+=44};hd();
-  for(const i of q.items){const a=wrap((i.sku?`[${i.sku}] `:'')+i.name,406,{s:20}),b=wrap(i.note||'',236,{s:18}),rh=Math.max(a.length*27,b.length*24)+20;if(y+rh>H-M-20){np();hd()}
-    let px=R;a.forEach((s,n)=>tx(s,px-12,y+30+n*27,{s:20,w:500}));px-=430;tx(String(num(i.qty)),px-45,y+30,{s:20,a:'center'});px-=90;tx(fm(num(i.price)),px-75,y+30,{s:20,a:'center'});px-=150;b.forEach((s,n)=>tx(s,px-12,y+29+n*24,{s:18}));px-=260;tx(fm(r2(num(i.price)*num(i.qty))),px-85,y+30,{s:20,a:'center',w:500});y+=rh;x.fillStyle='#cfc7ba';x.fillRect(M,y,R-M,1)}
+  for(const i of q.items){const a=wrap(i.name,c0-24,{s:20}),b=wrap(i.note||'',c3-24,{s:18}),rh=Math.max(a.length*27,b.length*24)+pad,ty=y+pad/2+20;if(y+rh>H-M-20){np();hd()}
+    let px=R;a.forEach((s,n)=>tx(s,px-12,ty+n*27,{s:20,w:500}));px-=c0;tx(String(num(i.qty)),px-45,ty,{s:20,a:'center'});px-=90;tx(fm(num(i.price)),px-75,ty,{s:20,a:'center'});px-=150;b.forEach((s,n)=>tx(s,px-12,ty-1+n*24,{s:18}));px-=c3;tx(fm(r2(num(i.price)*num(i.qty))),px-85,ty,{s:20,a:'center',w:500});y+=rh;x.fillStyle='#cfc7ba';x.fillRect(M,y,R-M,1)}
   tx('המחירים בטבלה אינם כוללים מע"מ',R,y+28,{s:17,c:'#655d54'});y+=48;
-  const S1=[T.disc&&[`הנחה ${num(q.discount)}%`,fm(-T.disc)],T.fee&&['דמי משלוח (כולל מע"מ)',fm(T.fee)],['סה"כ לפני מע"מ',fm(T.ex)],['מע"מ 18%',fm(T.vat)],T.round&&['עיגול המחיר',fm(T.round)]].filter(Boolean);need(S1.length*34+80);
+  const S1=[T.disc&&[`הנחה ${num(q.discount)}%`,fm(-T.disc)],T.fee&&['דמי משלוח (כולל מע"מ)',fm(T.fee)],['סה"כ לפני מע"מ',fm(T.ex)],[`מע"מ ${vatOf(q)}%`,fm(T.vat)],T.round&&['עיגול המחיר',fm(T.round)]].filter(Boolean);need(S1.length*34+80);
   for(const[a,b]of S1){tx(a,M+470,y+24);tx(b,M+12,y+24,{a:'left'});y+=34}x.fillStyle='#f3cf6d';x.fillRect(M,y+6,482,54);tx('לתשלום, כולל מע"מ',M+470,y+42,{w:700,s:24});tx(fm(T.total,0),M+12,y+42,{w:700,s:28,a:'left'});y+=90;
   if(q.notes.trim()){const l=wrap(q.notes.trim(),R-M);need(Math.min(l.length,20)*30+40);tx('הערות להצעה',R,y+20,{w:700});y+=50;for(const s of l){need(30);tx(s,R,y);y+=30}y+=14}
-  need(130);tx('תנאים והערות',R,y+20,{w:700,s:20});TERMS.forEach((s,i)=>tx('• '+s,R,y+52+i*28,{s:19,c:'#4a443d'}));
+  const tl=termsNow().flatMap(t=>wrap('• '+t,R-M,{s:19}));if(tl.length){need(Math.min(tl.length,15)*28+46);tx('תנאים והערות',R,y+20,{w:700,s:20});y+=52;for(const s of tl){need(28);tx(s,R,y,{s:19,c:'#4a443d'});y+=28}}
   if(pages.length>1)pages.forEach((p,i)=>{x=p.getContext('2d');tx(`עמוד ${i+1} מתוך ${pages.length}`,W/2,H-34,{s:17,a:'center',c:'#655d54'})});
   return pages}
-async function toPdf(pages){const enc=new TextEncoder,parts=[],off=[];let len=0;const put=b=>{b=typeof b==='string'?enc.encode(b):b;parts.push(b);len+=b.length},obj=(n,f)=>{off[n]=len;put(n+' 0 obj\n');f();put('\nendobj\n')};
+async function toPdf(pages,qual=.92){const enc=new TextEncoder,parts=[],off=[];let len=0;const put=b=>{b=typeof b==='string'?enc.encode(b):b;parts.push(b);len+=b.length},obj=(n,f)=>{off[n]=len;put(n+' 0 obj\n');f();put('\nendobj\n')};
   put('%PDF-1.4\n');const N=pages.length;obj(1,()=>put('<</Type/Catalog/Pages 2 0 R>>'));obj(2,()=>put(`<</Type/Pages/Count ${N}/Kids[${pages.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`));
-  for(let i=0;i<N;i++){const c=pages[i],b=new Uint8Array(await(await new Promise(r=>c.toBlob(r,'image/jpeg',.92))).arrayBuffer()),n=3+i*3,s='q 595.28 0 0 841.89 0 0 cm /I Do Q';obj(n,()=>put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Contents ${n+1} 0 R/Resources<</XObject<</I ${n+2} 0 R>>>>>>`));obj(n+1,()=>put(`<</Length ${s.length}>>stream\n${s}\nendstream`));obj(n+2,()=>{put(`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>stream\n`);put(b);put('\nendstream')})}
+  for(let i=0;i<N;i++){const c=pages[i],b=new Uint8Array(await(await new Promise(r=>c.toBlob(r,'image/jpeg',qual))).arrayBuffer()),n=3+i*3,s='q 595.28 0 0 841.89 0 0 cm /I Do Q';obj(n,()=>put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Contents ${n+1} 0 R/Resources<</XObject<</I ${n+2} 0 R>>>>>>`));obj(n+1,()=>put(`<</Length ${s.length}>>stream\n${s}\nendstream`));obj(n+2,()=>{put(`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>stream\n`);put(b);put('\nendstream')})}
   const at=len,cnt=3+N*3;put(`xref\n0 ${cnt}\n0000000000 65535 f \n`);for(let i=1;i<cnt;i++)put(String(off[i]).padStart(10,'0')+' 00000 n \n');put(`trailer<</Size ${cnt}/Root 1 0 R>>\nstartxref\n${at}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
 async function pdfFlow(){const q=cur;if(!q.items.length)return toast('צריך להוסיף לפחות פריט אחד');if((dirty||!q.rev)&&!await save(true))return;ed?.busy(true);
   try{const pages=await drawQuote(q),blob=await toPdf(pages),name=`הצעת_מחיר_${q.num}_${q.client.name.replace(/[^\p{L}\p{N}]+/gu,'_')}.pdf`;ed?.busy(false);
@@ -323,7 +329,7 @@ async function autoBackup(){const day=iso(),st=doc(fs,'meta/backupState');let mi
     await long(setDoc(doc(fs,'meta/'+id),{kind:'backup',day,at:o.at,parts:parts.length,...count(o)}));await tm(setDoc(st,{last:day}));
     const old=rows(await tm(getDocs(query(collection(fs,'meta'),where('kind','==','backup'))))).sort((a,b)=>b.day.localeCompare(a.day)).slice(KEEP);
     for(const b of old){await tm(deleteDoc(doc(fs,'meta/'+b.id)));for(let i=0;i<b.parts;i++)await tm(deleteDoc(doc(fs,`meta/${b.id}_${i}`)))}
-    if(page.v==='admin')vAdmin()
+    vAdmin.bk?.()
   }catch(e){console.error('backup',e);if(mine)try{await tm(setDoc(st,{last:''}))}catch{}}}
 async function backupBox(box){box.replaceChildren(h('p',{class:'m'},'טוען…'));let list=[];try{list=rows(await tm(getDocs(query(collection(fs,'meta'),where('kind','==','backup'))))).sort((a,b)=>b.day.localeCompare(a.day))}catch(e){return box.replaceChildren(h('p',{class:'d'},errMsg(e)))}
   const file=h('input',{type:'file',accept:'.json',onchange:async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await restore(JSON.parse(await f.text()))}catch(x){toast('הקובץ הזה הוא לא גיבוי של המערכת')}}});
@@ -349,19 +355,42 @@ function vTrash(){relist=null;const box=h('div',{},h('p',{class:'m'},'טוען�
     l=[...rows(q).sort(by).map(x=>line(x.client.name,`הצעה ${x.num}, ${fm(x.total,0)}. נמחקה ${when(x.deletedAt)}`,()=>db.doc('quotes/'+x.id).update({deletedAt:null}))),...rows(c).sort(by).map(x=>line(x.name,`לקוח. נמחק ${when(x.deletedAt)}`,()=>db.doc('clients/'+x.id).update({deletedAt:null}))),...[...S.products.values()].filter(p=>p.archived).map(p=>line(p.name,`פריט ${p.sku}, ${fm(p.price)}. הוסר מהקטלוג`,()=>db.doc('products/'+p.id).update({archived:false})))];
     box.replaceChildren(...(l.length?l:[h('div',{class:'empty'},h('h2',{},'סל המחזור ריק'))]))}).catch(e=>box.replaceChildren(h('p',{class:'d'},errMsg(e))))}
 
+/* ---------- settings a manager can change ---------- */
+const REM={email:'',open:true,openHour:8,openDays:1,tomorrow:true,tomorrowHour:16};
+async function settingsBox(box){box.replaceChildren(h('p',{class:'m'},'טוען…'));let s,st;try{const[a,b]=await tm(Promise.all([getDoc(doc(fs,'meta/settings')),getDoc(doc(fs,'meta/reminderState'))]));s={...REM,...(a.data()||{})};st=b.data()}catch(e){return box.replaceChildren(h('p',{class:'d'},errMsg(e)))}
+  const chk=(l,id,v)=>h('label',{style:'display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;min-height:44px',class:'full'},h('input',{type:'checkbox',id,checked:v,style:'width:22px;min-height:22px;margin:0;flex:none'}),l);
+  const hour=(l,id,v)=>{const e=h('label',{},l,h('select',{id},Array.from({length:24},(_,i)=>h('option',{value:i},String(i).padStart(2,'0')+':00'))));e.lastChild.value=v;return e};
+  const b1=h('button',{class:'p',onclick:async()=>{const vat=num($('s-vat').value),terms=$('s-terms').value.trim();if($('s-vat').value===''||vat<0||vat>100)return toast('אחוז המע"מ לא תקין');b1.disabled=true;try{const w=writeBatch(fs);for(const b of BRS)w.update(doc(fs,'branches/'+b.id),{vat,terms});await tm(w.commit());BRS=BRS.map(b=>({...b,vat,terms}));BRD=BRS.find(b=>b.id===BR);toast('נשמר לכל הסניפים')}catch(e){toast(errMsg(e))}b1.disabled=false}},'שמירת מע"מ ותנאים');
+  const b2=h('button',{class:'p',onclick:async()=>{const email=$('s-email').value.trim();if(email&&!/^\S+@\S+\.\S+$/.test(email))return toast('המייל לא תקין');b2.disabled=true;try{await tm(setDoc(doc(fs,'meta/settings'),{email,open:$('s-open').checked,openHour:num($('s-oh').value),openDays:Math.max(0,Math.floor(num($('s-od').value))),tomorrow:$('s-tom').checked,tomorrowHour:num($('s-th').value)}));toast('הגדרות התזכורות נשמרו')}catch(e){toast(errMsg(e))}b2.disabled=false}},'שמירת תזכורות');
+  box.replaceChildren(h('div',{class:'f'},field('מע"מ (%)','s-vat',vatNow(),{type:'number',min:0,max:100,step:'any',inputmode:'decimal'}),field('תנאים בתחתית ה-PDF, כל תנאי בשורה','s-terms',termsNow().join('\n'),{tag:'textarea',rows:4,cls:'full'})),h('p',{class:'m',style:'margin:8px 0'},'השינוי חל על הצעות חדשות בכל הסניפים. הצעות קיימות נשארות עם המע"מ שלהן.'),b1,
+    h('h3',{style:'margin:28px 0 4px'},'תזכורות במייל'),h('p',{class:st?.error?'d':'m',role:'status'},st?.error?`השליחה האחרונה נכשלה: ${st.error}`:st?.at?`התזכורות פעילות. בדיקה אחרונה: ${when(st.at)}`:'התזכורות עוד לא הופעלו בחשבון Google של המאפייה.'),
+    h('div',{class:'f',style:'margin-top:10px'},field('מייל לתזכורות. ריק: המייל של המאפייה','s-email',s.email,{type:'email',dir:'ltr',cls:'full'}),chk('הצעות שנשלחו ועוד לא אושרו, עם ה-PDF','s-open',s.open),hour('שעת שליחה','s-oh',s.openHour),field('ימים מאז שנשלחה ללקוח','s-od',s.openDays,{type:'number',min:0,step:1,inputmode:'numeric'}),chk('הזמנות שיוצאות מחר','s-tom',s.tomorrow),hour('שעת שליחה','s-th',s.tomorrowHour)),h('div',{style:'margin-top:12px'},b2))}
+
+/* The reminder email attaches the PDF of each sent quote, so a copy is kept beside it until it is approved or cancelled. */
+const pdfRef=(id)=>doc(fs,P('meta/counter').replace('counter','pdf_'+id)),busyPdf=new Set;
+async function keepPdf(q){if(!q?.rev||busyPdf.has(q.id))return;const ref=pdfRef(q.id);
+  if(q.status!=='sent'||q.deletedAt){if(q.pdfRev){try{await tm(deleteDoc(ref));await db.doc('quotes/'+q.id).update({pdfRev:null});if(cur?.id===q.id)cur.pdfRev=null}catch(e){console.error(e)}}return}
+  if(q.pdfRev===q.rev||!q.items.length)return;busyPdf.add(q.id);
+  try{const rev=q.rev,pages=await drawQuote(clone(q));let b64='';for(const k of[.85,.6,.35]){const u=new Uint8Array(await(await toPdf(pages,k)).arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));b64=btoa(s);if(b64.length<950000)break}
+    if(b64.length>=950000)return;await long(setDoc(ref,{kind:'pdf',quote:q.id,num:q.num,name:q.client.name,rev,b64}));
+    if(S.quotes.get(q.id)?.rev===rev){await db.doc('quotes/'+q.id).update({pdfRev:rev});if(cur?.id===q.id)cur.pdfRev=rev}
+  }catch(e){console.error('pdf copy',e)}finally{busyPdf.delete(q.id)}}
+async function fillPdfs(){for(const q of [...S.quotes.values()].filter(q=>q.status==='sent'&&q.pdfRev!==q.rev).slice(0,15))await keepPdf(q)}
+
 /* ---------- management ---------- */
 let team=[];
-function vAdmin(){relist=null;const bl=h('div'),tl=h('div'),bk=h('div');
+function vAdmin(){relist=null;const bl=h('div'),tl=h('div'),bk=h('div'),sg=h('div');
   view.replaceChildren(h('div',{class:'top'},h('h1',{},'ניהול')),
+    h('section',{},h('h2',{},'הגדרות'),sg),
     h('section',{},h('div',{class:'top'},h('h2',{},'סניפים'),h('button',{class:'s',onclick:()=>editBranch()},'סניף חדש')),h('p',{class:'m'},'הפרטים כאן מופיעים בראש ה-PDF של כל סניף.'),bl),
     h('section',{},h('div',{class:'top'},h('h2',{},'משתמשים'),h('button',{class:'s',onclick:()=>editMember()},'משתמש חדש')),h('p',{class:'m'},'מנהל רואה את כל הסניפים ומשנה מחירים. סניף רואה רק את ההצעות והלקוחות שלו.'),tl),
-    h('section',{},h('h2',{},'גיבוי ושחזור'),h('p',{class:'m',style:'margin-bottom:8px'},`גיבוי נשמר אוטומטית פעם ביום, בכניסה הראשונה של מנהל. נשמרים ${KEEP} ימים, עם ההצעות מ-${DAYS} הימים האחרונים. רק מנהלים רואים אותו.`),bk));backupBox(bk);
+    h('section',{},h('h2',{},'גיבוי ושחזור'),h('p',{class:'m',style:'margin-bottom:8px'},`גיבוי נשמר אוטומטית פעם ביום, בכניסה הראשונה של מנהל. נשמרים ${KEEP} ימים, עם ההצעות מ-${DAYS} הימים האחרונים. רק מנהלים רואים אותו.`),bk));backupBox(bk);settingsBox(sg);vAdmin.bk=()=>page.v==='admin'&&backupBox(bk);
   const draw=()=>{bl.replaceChildren(...BRS.map(b=>h('button',{class:'li',onclick:()=>editBranch(b)},h('b',{},b.name),h('span',{class:'m'},b.id===BR?'מוצג עכשיו':''),h('span',{class:'m'},b.address||''))));
     tl.replaceChildren(...team.map(m=>h('button',{class:'li',onclick:()=>editMember(m)},h('b',{},m.name||m.email),h('span',{class:m.active?'m':'d'},!m.active?'חסום':m.role==='admin'?'מנהל':BRS.find(b=>b.id===m.branch)?.name||'בלי סניף'),h('span',{class:'m'},m.email))))};
   draw();vAdmin.draw=draw;tm(getDocs(collection(fs,'members'))).then(s=>{team=s.docs.map(d=>({...d.data(),uid:d.id})).sort((a,b)=>String(a.name).localeCompare(String(b.name),'he'));if(page.v==='admin')draw()}).catch(e=>toast(errMsg(e)))}
 async function editBranch(b){const v=await open(b?'פרטי הסניף':'סניף חדש',h('div',{class:'f one'},field('שם שמופיע בהצעה','b-name',b?.name||'הדרך ללחם ',{cls:'full'}),field('כתובת','b-address',b?.address,{cls:'full'}),field('ח.פ','b-taxId',b?.taxId,{inputmode:'numeric',cls:'full'}),field('אנשי קשר וטלפונים, אחד בכל שורה','b-contacts',b?.contacts,{tag:'textarea',rows:3,cls:'full'})),
     [['שמירה',()=>{const o=Object.fromEntries(['name','address','taxId','contacts'].map(k=>[k,$('b-'+k).value.trim()]));if(!o.name){$('b-name').focus();return undefined}return o},'p'],['ביטול',null]]);if(!v)return;
-  const id=b?.id||uid();try{await db.doc('branches/'+id).set(v);const n={...v,id};BRS=b?BRS.map(x=>x.id===id?n:x):[...BRS,n];if(id===BR)BRD=n;drawWho();vAdmin.draw?.();toast('פרטי הסניף נשמרו')}catch(e){toast(errMsg(e))}}
+  const id=b?.id||uid();try{const {id:_,...base}=b||{vat:vatNow(),terms:termsNow().join('\n')},d={...base,...v};await db.doc('branches/'+id).set(d);const n={...d,id};BRS=b?BRS.map(x=>x.id===id?n:x):[...BRS,n];if(id===BR)BRD=n;drawWho();vAdmin.draw?.();toast('פרטי הסניף נשמרו')}catch(e){toast(errMsg(e))}}
 async function editMember(m){const self=m?.uid===ME.uid;
   const sel=(l,id,v,o)=>{const e=h('label',{},l,h('select',{id},o.map(([k,t])=>h('option',{value:k},t))));e.lastChild.value=v;return e};
   const br=sel('סניף','m-branch',m?.branch||BR,BRS.map(b=>[b.id,b.name])),ro=sel('הרשאה','m-role',m?.role||'staff',[['staff','סניף: הצעות ולקוחות'],['admin','מנהל: הכול, כולל מחירים']]),up=()=>br.hidden=ro.lastChild.value==='admin';ro.lastChild.onchange=up;up();
@@ -394,7 +423,7 @@ async function enter(u){const ref=doc(fs,'members/'+u.uid);let m=await tm(getDoc
   ME={...m.data(),uid:u.uid};if(!ME.active){ME=null;return vStop('הגישה לחשבון הזה חסומה','פנו למנהל המערכת.')}
   if(isAdmin()){BRS=(await tm(getDocs(collection(fs,'branches')))).docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.name.localeCompare(b.name,'he'));if(!BRS.length)return vSetup()}
   else{const b=ME.branch?await tm(getDoc(doc(fs,'branches/'+ME.branch))):null;if(!b?.exists())return vStop('החשבון לא משויך לסניף','בקשו מהמנהל לבחור לכם סניף.');BRS=[{...b.data(),id:b.id}]}
-  let last='';try{last=localStorage.getItem('hl_branch')}catch{}BRD=BRS.find(b=>b.id===last)||BRS[0];BR=BRD.id;db=store;chrome(true);drawWho();go({v:'quotes'});connect();if(isAdmin())setTimeout(autoBackup,6000)}
+  let last='';try{last=localStorage.getItem('hl_branch')}catch{}BRD=BRS.find(b=>b.id===last)||BRS[0];BR=BRD.id;db=store;chrome(true);drawWho();go({v:'quotes'});connect();if(isAdmin())setTimeout(autoBackup,6000);setTimeout(fillPdfs,9000)}
 let slow,unQ=null;
 const fail=e=>{console.error(e);clearTimeout(slow);net(e?.code==='permission-denied'?'הגישה לנתונים השתנתה. צאו והיכנסו מחדש.':e?.code==='resource-exhausted'?errMsg(e):'החיבור לנתונים נותק. רעננו את הדף.')};
 const okay=(k,s)=>{if(!s.metadata.fromCache)ready[k]=true;if(allReady()){clearTimeout(slow);net('')}};
@@ -403,6 +432,7 @@ function got(k,s){let m=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]).filt
 function subQuotes(){unQ?.();unQ=onSnapshot(query(collection(fs,P('quotes')),orderBy('updatedAt','desc'),limit(LIM)),{includeMetadataChanges:true},s=>got('quotes',s),fail)}
 function connect(){slow=setTimeout(()=>net('הנתונים עוד לא נטענו. בדקו את החיבור לאינטרנט.'),10000);subQuotes();
   for(const k of['clients','products'])onSnapshot(collection(fs,P(k)),{includeMetadataChanges:true},s=>got(k,s),fail);
+  onSnapshot(doc(fs,'branches/'+BR),s=>{if(s.exists()){BRD={...s.data(),id:BR};BRS=BRS.map(b=>b.id===BR?BRD:b)}},()=>{});
   onSnapshot(doc(fs,P('meta/counter')),{includeMetadataChanges:true},s=>{S.next=num(s.data()?.next)||null;okay('meta',s);if(page.v!=='edit')relist?.()},fail)}
 addEventListener('offline',()=>net('אין חיבור לאינטרנט. אפשר להמשיך לכתוב, והשמירה תעבוד כשהחיבור יחזור.'));addEventListener('online',()=>net(''));
 let seen;onAuthStateChanged(auth,u=>{const id=u?.uid||null;if(id===seen)return;seen=id;if(!u)return vLogin();view.replaceChildren(h('p',{class:'m'},'טוען…'));enter(u).catch(e=>{console.error(e);vStop('לא הצלחנו להתחבר לנתונים',e?.code==='permission-denied'?'כללי ההרשאות ב-Firebase עוד לא הוגדרו.':'בדקו את החיבור לאינטרנט ונסו שוב.',h('button',{class:'p',onclick:()=>location.reload()},'לנסות שוב'))})});
