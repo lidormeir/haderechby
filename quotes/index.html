@@ -37,6 +37,8 @@ header .w{display:flex;align-items:center;justify-content:space-between;gap:8px 
 nav{display:flex;gap:2px;align-self:flex-end}
 nav button{font-weight:500;border-radius:4px 4px 0 0;padding:10px 16px;min-height:48px}
 nav button[aria-current=page]{background:var(--bg);font-weight:700}
+header{position:relative}#back{display:flex;align-items:center;gap:6px;font-weight:700;padding:8px 6px}.logo{margin-bottom:10px}header nav{margin-inline-start:auto}
+@media(max-width:560px){#back{position:absolute;top:10px;inset-inline-start:8px;font-size:14px;gap:3px}}
 #who{display:flex;align-items:center;gap:6px;justify-content:space-between;padding-block:4px;font-size:14px}#who select{width:auto;font-weight:700;min-height:40px}#who button{min-height:40px}header .w:first-child{padding-top:12px}header:has(nav[hidden]) .w{padding-bottom:14px}
 .login{max-width:400px;margin:24px auto}.login label{margin-bottom:14px}
 @media(max-width:560px){.logo{width:150px;margin:auto}nav{width:100%}nav button{flex:1}}
@@ -68,7 +70,7 @@ dialog h2{margin-bottom:10px}dialog .r{margin-top:18px}dialog img{width:100%;bor
 </style>
 </head>
 <body>
-<header><div class="w"><div class="logo" role="img" aria-label="הדרך ללחם - בית של מאפים"></div>
+<header><div class="w"><button id="back" hidden aria-label="חזרה למסך הקודם"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>הקודם</button><div class="logo" role="img" aria-label="הדרך ללחם - בית של מאפים"></div>
 <nav hidden><button id="n-quotes">הצעות</button><button id="n-clients">לקוחות</button><button id="n-catalog">קטלוג</button><button id="n-admin" hidden>ניהול</button></nav></div></header>
 <div id="who" class="w" hidden><span id="where"></span><button id="out">יציאה</button></div>
 <main><div class="w"><div id="net" class="note" role="status" hidden></div><div id="view"><p class="m">טוען…</p></div></div></main>
@@ -163,10 +165,19 @@ function setDirty(v){dirty=v;ed?.mark();try{v?localStorage.setItem(lsKey(),JSON.
 
 /* ---------- navigation ---------- */
 async function leave(){if(!cur||!dirty)return true;const a=await open('יש שינויים שלא נשמרו',h('p',{},'מה לעשות איתם?'),[['לשמור כטיוטה','s','p'],['לצאת בלי לשמור','x','d'],['להמשיך לערוך',null]]);if(a==='s')return save();if(a==='x'){setDirty(false);return true}return false}
-async function nav(p){if(page.v==='edit'&&!await leave())return;cur=null;find='';go(p)}
-function go(p){page=p;ed=null;$('barslot').replaceChildren();for(const k of['quotes','clients','catalog','admin'])$('n-'+k).toggleAttribute('aria-current',false);
+async function nav(p){if(page.v==='edit'&&!await leave())return;cur=null;from=find;find='';go(p)}
+/* previous screen: the arrow and the phone's own back button share one trail; the editor itself is never returned to */
+let from=null,trail=[],guard=false;
+const same=(a,b)=>a.v===b.v&&a.id===b.id;
+function track(p){if(page.v!=='edit'&&!same(page,p)&&ME){trail.push({p:page,f:from??find,y:scrollY});trail=trail.slice(-30)}from=null}
+function showBack(){const on=trail.length>0||page.v!=='quotes';$('back').hidden=!on;if(on&&!guard){window.history.pushState({hl:1},'');guard=true}}
+let backing=false;
+async function back(){if(backing)return;backing=true;try{if(page.v==='edit'){if(!await leave())return;cur=null}let t;do t=trail.pop();while(t&&(same(t.p,page)||t.p.v==='client'&&ready.clients&&!S.clients.has(t.p.id)));find=t?.f||'';go(t?.p||{v:'quotes'},true);scrollTo(0,t?.y||0)}finally{backing=false;showBack()}}
+$('back').onclick=back;
+addEventListener('popstate',()=>{guard=false;if(dlg.open){close(null);showBack();return}if(ME&&(trail.length||page.v!=='quotes'))back()});
+function go(p,isBack){if(!isBack)track(p);page=p;ed=null;$('barslot').replaceChildren();for(const k of['quotes','clients','catalog','admin'])$('n-'+k).toggleAttribute('aria-current',false);
   const on=p.v==='client'?'clients':p.v==='edit'?'quotes':p.v==='trash'?'admin':p.v;$('n-'+on).setAttribute('aria-current','page');
-  ({quotes:vQuotes,clients:vClients,client:vClient,catalog:vCatalog,edit:vEdit,admin:vAdmin,trash:vTrash})[p.v]();scrollTo(0,0)}
+  ({quotes:vQuotes,clients:vClients,client:vClient,catalog:vCatalog,edit:vEdit,admin:vAdmin,trash:vTrash})[p.v]();scrollTo(0,0);showBack()}
 for(const k of['quotes','clients','catalog','admin'])$('n-'+k).onclick=()=>nav({v:k});
 const newQuote=c=>{cur=blank(c);dirty=false;go({v:'edit'})},openQuote=q=>{cur=clone(q);dirty=false;go({v:'edit'})};
 let relist=null;
@@ -199,7 +210,7 @@ function vClients(){const list=h('div',{id:'clist'});view.replaceChildren(h('div
   relist=()=>{if(!ready.clients)return list.replaceChildren(loading());const f=norm(find),a=[...S.clients.values()].filter(c=>!f||[c.name,c.contact,c.phone].some(x=>norm(x).includes(f))).sort((a,b)=>a.name.localeCompare(b.name,'he'));
     list.replaceChildren(...(a.length?a.map(c=>{const n=quotesOf(c).length;return h('button',{class:'li',onclick:()=>go({v:'client',id:c.id})},h('b',{},c.name),h('span',{class:'m'},n===1?'הצעה אחת':n?`${n} הצעות`:'בלי הצעות'),h('span',{class:'m'},[c.contact,c.phone].filter(Boolean).join(' · ')))}):[h('div',{class:'empty'},h('h2',{},S.clients.size?'לא נמצא לקוח מתאים':'עוד אין לקוחות שמורים'),!S.clients.size&&h('p',{},'לקוח חדש נשמר לבד כששומרים לו הצעה.'))]))};relist()}
 function vClient(){const box=h('div');view.replaceChildren(box);history(page.id);relist=()=>{const c=S.clients.get(page.id);if(!c)return box.replaceChildren(ready.clients?h('p',{},'הלקוח נמחק.'):loading());const qs=quotesOf(c);
-  box.replaceChildren(h('button',{style:'padding-inline:0',onclick:()=>nav({v:'clients'})},'→ כל הלקוחות'),h('div',{class:'top'},h('h1',{},c.name),h('button',{class:'p',onclick:()=>newQuote(c)},'הצעה חדשה')),
+  box.replaceChildren(h('div',{class:'top'},h('h1',{},c.name),h('button',{class:'p',onclick:()=>newQuote(c)},'הצעה חדשה')),
     h('div',{class:'card'},h('p',{},[c.contact,c.phone,c.email].filter(Boolean).join(' · ')||'אין פרטי קשר'),h('p',{class:'m'},[c.address,c.taxId&&'ח.פ / ת.ז: '+c.taxId].filter(Boolean).join(' · ')),h('div',{class:'r',style:'margin-top:10px'},h('button',{class:'s',onclick:()=>editClient(c)},'עריכת פרטים'),h('button',{class:'d',onclick:async()=>{if(await open(`למחוק את ${c.name}?`,h('p',{},'ההצעות שלו יישארו ברשימה. מנהל יכול לשחזר אותו מסל המחזור.'),[['למחוק',1,'p'],['ביטול',null]]))try{await db.doc('clients/'+c.id).update({deletedAt:Date.now()});S.clients.delete(c.id);nav({v:'clients'})}catch(e){toast(errMsg(e))}}},'מחיקה'))),
     h('h2',{style:'margin:26px 0 6px'},'הזמנות קודמות'),...(qs.length?qs.map(q=>h('div',{},qRow(q),h('button',{class:'s',style:'margin:8px 0 14px',onclick:()=>dup(q)},'לשכפל להזמנה חדשה'))):[h('p',{class:'m'},'עוד אין הצעות ללקוח הזה.')]))};relist()}
 const clientFields=(p,c)=>[field('שם לקוח / חברה',p+'name',c.name,{cls:'full',autocomplete:'off'}),field('איש קשר',p+'contact',c.contact),field('טלפון',p+'phone',c.phone,{type:'tel'}),field('כתובת למשלוח',p+'address',c.address,{cls:'full'}),field('אימייל',p+'email',c.email,{type:'email',dir:'ltr'}),field('ח.פ / ת.ז',p+'taxId',c.taxId,{inputmode:'numeric'})];
@@ -349,7 +360,7 @@ async function restore(o){if(o?.app!=='haderech-quotes'||!Array.isArray(o.branch
       for(const k of['clients','quotes'])for(let i=0;i<b[k].length;i+=50)await long(Promise.all(b[k].slice(i,i+50).map(async d=>{const p=`${root}/${k}/${d.id}`;if(!(await getDoc(doc(fs,p))).exists())w.push([p,d])})))}
     for(let i=0;i<w.length;i+=200){const bt=writeBatch(fs);for(const[p,d]of w.slice(i,i+200))bt.set(doc(fs,p),clone(d));await long(bt.commit())}
     toast(v==='cat'?`הקטלוג הוחזר: ${w.length} פריטים`:w.length?`שוחזרו ${w.length} רשומות`:'לא היה מה להשלים, הכול קיים')}catch(e){console.error(e);toast(errMsg(e))}}
-function vTrash(){relist=null;const box=h('div',{},h('p',{class:'m'},'טוען…'));view.replaceChildren(h('button',{style:'padding-inline:0',onclick:()=>nav({v:'admin'})},'→ ניהול'),h('div',{class:'top'},h('h1',{},'סל מחזור')),h('p',{class:'m',style:'margin-bottom:12px'},`${BRD.name}. שחזור מחזיר את הפריט בכל המכשירים.`),box);
+function vTrash(){relist=null;const box=h('div',{},h('p',{class:'m'},'טוען…'));view.replaceChildren(h('div',{class:'top'},h('h1',{},'סל מחזור')),h('p',{class:'m',style:'margin-bottom:12px'},`${BRD.name}. שחזור מחזיר את הפריט בכל המכשירים.`),box);
   const line=(t,s,fn)=>{const e=h('div',{class:'li'},h('b',{},t),h('button',{class:'s',onclick:async ev=>{ev.target.disabled=true;try{await fn();e.remove();toast('שוחזר')}catch(x){ev.target.disabled=false;toast(errMsg(x))}}},'שחזור'),h('span',{class:'m'},s));return e};
   tm(Promise.all(['quotes','clients'].map(k=>getDocs(query(collection(fs,P(k)),where('deletedAt','>',0)))))).then(([q,c])=>{if(page.v!=='trash')return;const by=(a,b)=>b.deletedAt-a.deletedAt,
     l=[...rows(q).sort(by).map(x=>line(x.client.name,`הצעה ${x.num}, ${fm(x.total,0)}. נמחקה ${when(x.deletedAt)}`,()=>db.doc('quotes/'+x.id).update({deletedAt:null}))),...rows(c).sort(by).map(x=>line(x.name,`לקוח. נמחק ${when(x.deletedAt)}`,()=>db.doc('clients/'+x.id).update({deletedAt:null}))),...[...S.products.values()].filter(p=>p.archived).map(p=>line(p.name,`פריט ${p.sku}, ${fm(p.price)}. הוסר מהקטלוג`,()=>db.doc('products/'+p.id).update({archived:false})))];
@@ -409,7 +420,7 @@ async function editMember(m){const self=m?.uid===ME.uid;
 
 /* ---------- sign in ---------- */
 const net=m=>{$('net').hidden=!m;$('net').textContent=m||''};
-function chrome(on){document.querySelector('nav').hidden=!on;$('who').hidden=!ME;$('n-admin').hidden=!isAdmin();$('barslot').replaceChildren()}
+function chrome(on){document.querySelector('nav').hidden=!on;$('who').hidden=!ME;$('n-admin').hidden=!isAdmin();$('barslot').replaceChildren();if(!on)$('back').hidden=true}
 function drawWho(){const w=$('where');if(isAdmin()&&BRS.length>1){const s=h('select',{'aria-label':'סניף',onchange:async()=>{const to=s.value;if(page.v==='edit'&&!await leave()){s.value=BR;return}try{localStorage.setItem('hl_branch',to)}catch{}location.reload()}},BRS.map(b=>h('option',{value:b.id},b.name)));s.value=BR;w.replaceChildren(s)}else w.replaceChildren(BRD.name||ME?.email||'')}
 $('out').onclick=async()=>{if(page.v==='edit'&&cur&&!await leave())return;await signOut(auth);location.reload()};
 function vLogin(){ME=null;chrome(false);const msg=h('p',{class:'d',role:'status',style:'min-height:26px'}),em=field('מייל','l-email','',{type:'email',dir:'ltr',autocomplete:'username',required:true}),pw=field('סיסמה','l-pass','',{type:'password',dir:'ltr',autocomplete:'current-password',required:true}),b=h('button',{class:'p',style:'width:100%'},'כניסה');
