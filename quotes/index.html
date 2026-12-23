@@ -72,7 +72,7 @@ dialog h2{margin-bottom:10px}dialog .r{margin-top:18px}dialog img{width:100%;bor
 <body>
 <header><div class="w"><button id="back" hidden aria-label="חזרה למסך הקודם"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>הקודם</button><div class="logo" role="img" aria-label="הדרך ללחם - בית של מאפים"></div>
 <nav hidden><button id="n-quotes">הצעות</button><button id="n-clients">לקוחות</button><button id="n-catalog">קטלוג</button><button id="n-admin" hidden>ניהול</button></nav></div></header>
-<div id="who" class="w" hidden><span id="where"></span><button id="out">יציאה</button></div>
+<div id="who" class="w" hidden><span id="where"></span><button id="mailb" hidden>תזכורות במייל</button><button id="out">יציאה</button></div><div id="ask" class="w" hidden></div>
 <main><div class="w"><div id="net" class="note" role="status" hidden></div><div id="view"><p class="m">טוען…</p></div></div></main>
 <div id="barslot"></div>
 <div id="toast" role="status" hidden></div>
@@ -455,7 +455,18 @@ async function settingsBox(box){box.replaceChildren(h('p',{class:'m'},'טוען�
   const b2=h('button',{class:'p',onclick:async()=>{const email=$('s-email').value.trim();if(email&&!/^\S+@\S+\.\S+$/.test(email))return toast('המייל לא תקין');b2.disabled=true;try{await tm(setDoc(doc(fs,'meta/settings'),{email,open:$('s-open').checked,openHour:num($('s-oh').value),openDays:Math.max(0,Math.floor(num($('s-od').value))),tomorrow:$('s-tom').checked,tomorrowHour:num($('s-th').value)}));toast('הגדרות התזכורות נשמרו')}catch(e){toast(errMsg(e))}b2.disabled=false}},'שמירת תזכורות');
   box.replaceChildren(h('div',{class:'f'},field('מע"מ (%)','s-vat',vatNow(),{type:'number',min:0,max:100,step:'any',inputmode:'decimal'}),field('תנאים בתחתית ה-PDF, כל תנאי בשורה','s-terms',termsNow().join('\n'),{tag:'textarea',rows:4,cls:'full'})),h('p',{class:'m',style:'margin:8px 0'},'השינוי חל על הצעות חדשות בכל הסניפים. הצעות קיימות נשארות עם המע"מ שלהן.'),b1,
     h('h3',{style:'margin:28px 0 4px'},'תזכורות במייל'),h('p',{class:st?.error?'d':'m',role:'status'},st?.error?`השליחה האחרונה נכשלה: ${st.error}`:st?.at?`התזכורות פעילות. בדיקה אחרונה: ${when(st.at)}`:'התזכורות עוד לא הופעלו בחשבון Google של המאפייה.'),
-    h('div',{class:'f',style:'margin-top:10px'},field('מייל לתזכורות. ריק: המייל של המאפייה','s-email',s.email,{type:'email',dir:'ltr',cls:'full'}),chk('הצעות שנשלחו ועוד לא אושרו, עם ה-PDF','s-open',s.open),hour('שעת שליחה','s-oh',s.openHour),field('ימים מאז שנשלחה ללקוח','s-od',s.openDays,{type:'number',min:0,step:1,inputmode:'numeric'}),chk('הזמנות שיוצאות מחר','s-tom',s.tomorrow),hour('שעת שליחה','s-th',s.tomorrowHour)),h('div',{style:'margin-top:12px'},b2))}
+    st?.at&&!(st.v>=2)&&h('p',{class:'d'},'כדי שסניפים יקבלו תזכורות למייל שלהם, צריך להחליף פעם אחת את הקוד ב-Google Apps Script.'),h('p',{class:'m'},'סניף שהגדיר מייל משלו מקבל לשם רק את ההזמנות שלו. סניף שסימן "לא צריך" לא מקבל. כל השאר מגיעים למייל שכאן. השעות משותפות לכולם.'),h('div',{class:'f',style:'margin-top:10px'},field('מייל לתזכורות. ריק: המייל של המאפייה','s-email',s.email,{type:'email',dir:'ltr',cls:'full'}),chk('הצעות שנשלחו ועוד לא אושרו, עם ה-PDF','s-open',s.open),hour('שעת שליחה','s-oh',s.openHour),field('ימים מאז שנשלחה ללקוח','s-od',s.openDays,{type:'number',min:0,step:1,inputmode:'numeric'}),chk('הזמנות שיוצאות מחר','s-tom',s.tomorrow),hour('שעת שליחה','s-th',s.tomorrowHour)),h('div',{style:'margin-top:12px'},b2))}
+
+/* each branch chooses its own address, or none; kept inside the branch so its people may change it */
+const notifyRef=b=>doc(fs,`branches/${b}/meta/notify`);
+async function askNotify(b){let n;try{n=(await tm(getDoc(notifyRef(b.id)))).data()||{}}catch(e){return void toast(errMsg(e))}
+  const mail=field('המייל של הסניף','n-email',n.email||'',{type:'email',dir:'ltr',autocomplete:'email',cls:'full'}),err=h('p',{class:'d',role:'status'});
+  const v=await open('תזכורות במייל',[h('p',{},`${b.name}: פעם ביום מייל על הצעות שנשלחו ועוד לא אושרו, ומייל על ההזמנות של מחר.`),h('p',{class:'m',style:'margin:8px 0 12px'},n.choice==='mail'?`כרגע נשלח אל ${n.email}`:n.choice==='none'?'כרגע מסומן: לא צריך':'עוד לא נבחר'),h('div',{class:'f one'},mail),err],
+    [['לשלוח למייל הזה',()=>{const e=mail.lastChild.value.trim().toLowerCase();if(!/^[^\s,;<>]+@[^\s,;<>]+\.[^\s,;<>]+$/.test(e)){err.textContent='כתבו כתובת מייל אחת, תקינה.';mail.lastChild.focus();return undefined}return{choice:'mail',email:e}},'p'],['לא צריך',()=>({choice:'none',email:''})],['ביטול',null]]);if(!v)return;
+  try{await tm(setDoc(notifyRef(b.id),{...v,updatedAt:Date.now()}));if(b.id===BR)$('ask').hidden=true;toast(v.choice==='mail'?`התזכורות יישלחו אל ${v.email}`:'לא יישלחו תזכורות לסניף')}catch(e){toast(errMsg(e))}}
+/* branch people have no management screen: a button beside their name, and a one-time question until they choose */
+async function notifyBar(){const a=$('ask');$('mailb').hidden=isAdmin();if(isAdmin())return;$('mailb').onclick=()=>askNotify(BRD);
+  try{if((await tm(getDoc(notifyRef(BR)))).exists())return}catch{return}a.replaceChildren(h('div',{class:'note r',style:'margin-top:10px'},h('span',{class:'g'},'לקבל תזכורות על הצעות והזמנות למייל של הסניף?'),h('button',{class:'s',onclick:()=>askNotify(BRD)},'לבחור')));a.hidden=false}
 
 /* The reminder email attaches the PDF of each sent quote, so a copy is kept beside it until it is approved or cancelled. */
 const pdfRef=(id)=>doc(fs,P('meta/counter').replace('counter','pdf_'+id)),busyPdf=new Set;
@@ -481,7 +492,7 @@ function vAdmin(){relist=null;const bl=h('div'),tl=h('div'),bk=h('div'),sg=h('di
     tl.replaceChildren(...team.map(m=>h('button',{class:'li',onclick:()=>editMember(m)},h('b',{},m.name||m.email),h('span',{class:m.active?'m':'d'},!m.active?'חסום':m.role==='admin'?'מנהל':BRS.find(b=>b.id===m.branch)?.name||'בלי סניף'),h('span',{class:'m'},m.email))))};
   draw();vAdmin.draw=draw;tm(getDocs(collection(fs,'members'))).then(s=>{team=s.docs.map(d=>({...d.data(),uid:d.id})).sort((a,b)=>String(a.name).localeCompare(String(b.name),'he'));if(page.v==='admin')draw()}).catch(e=>toast(errMsg(e)))}
 async function editBranch(b){const v=await open(b?'פרטי הסניף':'סניף חדש',h('div',{class:'f one'},field('שם שמופיע בהצעה','b-name',b?.name||'הדרך ללחם ',{cls:'full'}),field('כתובת','b-address',b?.address,{cls:'full'}),field('ח.פ','b-taxId',b?.taxId,{inputmode:'numeric',cls:'full'}),field('אנשי קשר וטלפונים, אחד בכל שורה','b-contacts',b?.contacts,{tag:'textarea',rows:3,cls:'full'})),
-    [['שמירה',()=>{const o=Object.fromEntries(['name','address','taxId','contacts'].map(k=>[k,$('b-'+k).value.trim()]));if(!o.name){$('b-name').focus();return undefined}return o},'p'],['ביטול',null]]);if(!v)return;
+    [['שמירה',()=>{const o=Object.fromEntries(['name','address','taxId','contacts'].map(k=>[k,$('b-'+k).value.trim()]));if(!o.name){$('b-name').focus();return undefined}return o},'p'],...(b?[['תזכורות במייל','mail']]:[]),['ביטול',null]]);if(!v)return;if(v==='mail')return askNotify(b);
   const id=b?.id||uid();try{const {id:_,...base}=b||{vat:vatNow(),terms:termsNow().join('\n')},d={...base,...v};await db.doc('branches/'+id).set(d);const n={...d,id};BRS=b?BRS.map(x=>x.id===id?n:x):[...BRS,n];if(id===BR)BRD=n;drawWho();vAdmin.draw?.();toast('פרטי הסניף נשמרו')}catch(e){toast(errMsg(e))}}
 async function editMember(m){const self=m?.uid===ME.uid;
   const sel=(l,id,v,o)=>{const e=h('label',{},l,h('select',{id},o.map(([k,t])=>h('option',{value:k},t))));e.lastChild.value=v;return e};
@@ -515,7 +526,7 @@ async function enter(u){const ref=doc(fs,'members/'+u.uid);let m=await tm(getDoc
   ME={...m.data(),uid:u.uid};if(!ME.active){ME=null;return vStop('הגישה לחשבון הזה חסומה','פנו למנהל המערכת.')}
   if(isAdmin()){BRS=(await tm(getDocs(collection(fs,'branches')))).docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.name.localeCompare(b.name,'he'));if(!BRS.length)return vSetup()}
   else{const b=ME.branch?await tm(getDoc(doc(fs,'branches/'+ME.branch))):null;if(!b?.exists())return vStop('החשבון לא משויך לסניף','בקשו מהמנהל לבחור לכם סניף.');BRS=[{...b.data(),id:b.id}]}
-  let last='';try{last=localStorage.getItem('hl_branch')}catch{}BRD=BRS.find(b=>b.id===last)||BRS[0];BR=BRD.id;db=store;chrome(true);drawWho();go({v:'quotes'});connect();if(isAdmin())setTimeout(autoBackup,6000);setTimeout(fillPdfs,9000)}
+  let last='';try{last=localStorage.getItem('hl_branch')}catch{}BRD=BRS.find(b=>b.id===last)||BRS[0];BR=BRD.id;db=store;chrome(true);drawWho();notifyBar();go({v:'quotes'});connect();if(isAdmin())setTimeout(autoBackup,6000);setTimeout(fillPdfs,9000)}
 let slow,unQ=null;
 const fail=e=>{console.error(e);clearTimeout(slow);net(e?.code==='permission-denied'?'הגישה לנתונים השתנתה. צאו והיכנסו מחדש.':e?.code==='resource-exhausted'?errMsg(e):'החיבור לנתונים נותק. רעננו את הדף.')};
 let freshAt=0,subs=[],reviving=null;const clockOf=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
