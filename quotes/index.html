@@ -24,6 +24,7 @@ textarea{resize:vertical;display:block}
 label{display:block;font-size:14px;color:var(--mut)}label>input,label>select,label>textarea{color:var(--ink);font-size:16px;margin-top:3px}
 .w{max-width:940px;margin:auto;padding-inline:16px}
 .p{background:var(--btn);color:var(--btnt);font-weight:700}.s{border:1px solid var(--ink)}.d{color:var(--red)}
+.tf{font-size:14px;color:var(--mut)}.tf>div{display:flex;align-items:center;gap:6px;margin-top:3px;color:var(--ink);font-size:16px}.tf select{padding:8px 4px;text-align:center}
 a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:4px;text-decoration:none;color:inherit}a.btn.p{color:var(--btnt)}
 button:disabled{opacity:.5;cursor:default}
 .r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.g{flex:1}
@@ -110,7 +111,7 @@ dlg.addEventListener('close',()=>{if(dlg.open)return;/* a second dialog already 
 const field=(l,id,v,a={})=>{const {tag='input',cls,...x}=a;return h('label',{class:cls},l,h(tag,{id,value:v??'',...x}))};
 
 /* ---------- data ---------- */
-const tm=p=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:'unavailable'}),15000))]);
+const tm=(p,ms=15000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:'unavailable'}),ms))]);
 const P=p=>/^(quotes|clients)(\/|$)|^meta\/counter$/.test(p)?`branches/${BR}/${p}`:p;
 const wrap=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
 const store={doc:p=>{const r=doc(fs,P(p));return{get:async()=>wrap(await tm(getDoc(r))),set:d=>tm(setDoc(r,clone(d))),update:d=>tm(updateDoc(r,clone(d))),delete:()=>tm(deleteDoc(r))}}};
@@ -118,7 +119,7 @@ const lock=(p,fn)=>{const r=doc(fs,P(p));return tm(runTransaction(fs,t=>fn({get:
 const isAdmin=()=>ME?.role==='admin',lsKey=()=>`hl_unsaved_${ME?.uid}_${BR}`;
 /* quotes older than the live window, fetched on demand */
 const X=new Map,asked=new Set;let LIM=150,more=false;
-async function history(id){if(!id||asked.has(id))return;asked.add(id);try{const s=await tm(getDocs(query(collection(fs,P('quotes')),where('clientId','==',id),limit(60))));s.docs.forEach(d=>{const q={...d.data(),id:d.id};X.set(d.id,q);if(!S.quotes.has(d.id))S.quotes.set(d.id,q)});relist?.();ed?.sync()}catch(e){asked.delete(id);console.error(e)}}
+async function history(id){if(!id||asked.has(id))return;asked.add(id);try{const s=await tm(getDocs(query(collection(fs,P('quotes')),where('clientId','==',id),limit(60))));s.docs.forEach(d=>{const q={...d.data(),id:d.id};if(q.deletedAt)return;X.set(d.id,q);if(!S.quotes.has(d.id))S.quotes.set(d.id,q)});relist?.();ed?.sync()}catch(e){asked.delete(id);console.error(e)}}
 const live=()=>[...S.products.values()].filter(p=>!p.archived).sort((a,b)=>num(a.sku)-num(b.sku));
 const prod=sku=>sku?[...S.products.values()].find(p=>p.sku===sku&&!p.archived):null;
 function totals(q){const gross=q.items.reduce((s,i)=>s+r2(num(i.price)*num(i.qty)),0),disc=r2(gross*Math.min(100,Math.max(0,num(q.discount)))/100),fee=q.mode==='pickup'?0:num(q.deliveryFee),fx=fee/(1+VAT),ex=gross-disc+fx,vat=(gross-disc)*VAT+fee-fx,t=ex+vat,total=Math.round(t+1e-9);return{gross,disc,fee,ex,vat,round:r2(total-t),total}}
@@ -142,10 +143,10 @@ async function save(quiet){
   if(!S.next&&!q.num&&!await askNext())return false;
   saving=true;ed?.busy(true);
   try{
-    const ref=db.doc('quotes/'+q.id),was=await ref.get();
+    const ref=db.doc('quotes/'+q.id),got0=await ref.get(),was={exists:got0.exists&&!got0.data().deletedAt,data:got0.data};
     if(was.exists&&was.data().rev!==q.rev&&!tries.has(was.data().rev)){const a=await open('ההצעה עודכנה במכשיר אחר',h('p',{},'בזמן שערכתם, מישהו שמר גרסה אחרת של ההצעה הזו.'),[['לטעון את הגרסה השמורה','theirs','p'],['לשמור את שלי במקומה','mine'],['ביטול',null]]);
       if(a==='theirs'){cur=clone(was.data());setDirty(false);go({v:'edit'})}if(a!=='mine')return false}
-    if(!was.exists&&q.rev){const a=await open('ההצעה נמחקה במכשיר אחר',h('p',{},'אפשר לשמור אותה מחדש.'),[['לשמור מחדש',1,'p'],['ביטול',null]]);if(!a)return false}
+    if(!was.exists&&q.rev){const a=await open('ההצעה נמחקה במכשיר אחר',h('p',{},'שמירה תחזיר אותה לרשימה.'),[['לשמור מחדש',1,'p'],['ביטול',null]]);if(!a)return false}
     let c=S.clients.get(q.clientId)||[...S.clients.values()].find(c=>norm(c.name)===norm(q.client.name));
     if(!c){c={id:uid(),...q.client,createdAt:Date.now()};await db.doc('clients/'+c.id).set(c);S.clients.set(c.id,c)}
     else{const up={};for(const k of CF)if(q.client[k]&&q.client[k]!==(c[k]||'')&&(!c[k]||ed?.upd()))up[k]=q.client[k];if(Object.keys(up).length){await db.doc('clients/'+c.id).update(up);S.clients.set(c.id,{...c,...up})}}
@@ -162,8 +163,8 @@ function setDirty(v){dirty=v;ed?.mark();try{v?localStorage.setItem(lsKey(),JSON.
 async function leave(){if(!cur||!dirty)return true;const a=await open('יש שינויים שלא נשמרו',h('p',{},'מה לעשות איתם?'),[['לשמור כטיוטה','s','p'],['לצאת בלי לשמור','x','d'],['להמשיך לערוך',null]]);if(a==='s')return save();if(a==='x'){setDirty(false);return true}return false}
 async function nav(p){if(page.v==='edit'&&!await leave())return;cur=null;find='';go(p)}
 function go(p){page=p;ed=null;$('barslot').replaceChildren();for(const k of['quotes','clients','catalog','admin'])$('n-'+k).toggleAttribute('aria-current',false);
-  const on=p.v==='client'?'clients':p.v==='edit'?'quotes':p.v;$('n-'+on).setAttribute('aria-current','page');
-  ({quotes:vQuotes,clients:vClients,client:vClient,catalog:vCatalog,edit:vEdit,admin:vAdmin})[p.v]();scrollTo(0,0)}
+  const on=p.v==='client'?'clients':p.v==='edit'?'quotes':p.v==='trash'?'admin':p.v;$('n-'+on).setAttribute('aria-current','page');
+  ({quotes:vQuotes,clients:vClients,client:vClient,catalog:vCatalog,edit:vEdit,admin:vAdmin,trash:vTrash})[p.v]();scrollTo(0,0)}
 for(const k of['quotes','clients','catalog','admin'])$('n-'+k).onclick=()=>nav({v:k});
 const newQuote=c=>{cur=blank(c);dirty=false;go({v:'edit'})},openQuote=q=>{cur=clone(q);dirty=false;go({v:'edit'})};
 let relist=null;
@@ -197,7 +198,7 @@ function vClients(){const list=h('div',{id:'clist'});view.replaceChildren(h('div
     list.replaceChildren(...(a.length?a.map(c=>{const n=quotesOf(c).length;return h('button',{class:'li',onclick:()=>go({v:'client',id:c.id})},h('b',{},c.name),h('span',{class:'m'},n===1?'הצעה אחת':n?`${n} הצעות`:'בלי הצעות'),h('span',{class:'m'},[c.contact,c.phone].filter(Boolean).join(' · ')))}):[h('div',{class:'empty'},h('h2',{},S.clients.size?'לא נמצא לקוח מתאים':'עוד אין לקוחות שמורים'),!S.clients.size&&h('p',{},'לקוח חדש נשמר לבד כששומרים לו הצעה.'))]))};relist()}
 function vClient(){const box=h('div');view.replaceChildren(box);history(page.id);relist=()=>{const c=S.clients.get(page.id);if(!c)return box.replaceChildren(ready.clients?h('p',{},'הלקוח נמחק.'):loading());const qs=quotesOf(c);
   box.replaceChildren(h('button',{style:'padding-inline:0',onclick:()=>nav({v:'clients'})},'→ כל הלקוחות'),h('div',{class:'top'},h('h1',{},c.name),h('button',{class:'p',onclick:()=>newQuote(c)},'הצעה חדשה')),
-    h('div',{class:'card'},h('p',{},[c.contact,c.phone,c.email].filter(Boolean).join(' · ')||'אין פרטי קשר'),h('p',{class:'m'},[c.address,c.taxId&&'ח.פ / ת.ז: '+c.taxId].filter(Boolean).join(' · ')),h('div',{class:'r',style:'margin-top:10px'},h('button',{class:'s',onclick:()=>editClient(c)},'עריכת פרטים'),h('button',{class:'d',onclick:async()=>{if(await open(`למחוק את ${c.name}?`,h('p',{},'ההצעות שלו יישארו ברשימה.'),[['למחוק',1,'p'],['ביטול',null]]))try{await db.doc('clients/'+c.id).delete();S.clients.delete(c.id);nav({v:'clients'})}catch(e){toast(errMsg(e))}}},'מחיקה'))),
+    h('div',{class:'card'},h('p',{},[c.contact,c.phone,c.email].filter(Boolean).join(' · ')||'אין פרטי קשר'),h('p',{class:'m'},[c.address,c.taxId&&'ח.פ / ת.ז: '+c.taxId].filter(Boolean).join(' · ')),h('div',{class:'r',style:'margin-top:10px'},h('button',{class:'s',onclick:()=>editClient(c)},'עריכת פרטים'),h('button',{class:'d',onclick:async()=>{if(await open(`למחוק את ${c.name}?`,h('p',{},'ההצעות שלו יישארו ברשימה. מנהל יכול לשחזר אותו מסל המחזור.'),[['למחוק',1,'p'],['ביטול',null]]))try{await db.doc('clients/'+c.id).update({deletedAt:Date.now()});S.clients.delete(c.id);nav({v:'clients'})}catch(e){toast(errMsg(e))}}},'מחיקה'))),
     h('h2',{style:'margin:26px 0 6px'},'הזמנות קודמות'),...(qs.length?qs.map(q=>h('div',{},qRow(q),h('button',{class:'s',style:'margin:8px 0 14px',onclick:()=>dup(q)},'לשכפל להזמנה חדשה'))):[h('p',{class:'m'},'עוד אין הצעות ללקוח הזה.')]))};relist()}
 const clientFields=(p,c)=>[field('שם לקוח / חברה',p+'name',c.name,{cls:'full',autocomplete:'off'}),field('איש קשר',p+'contact',c.contact),field('טלפון',p+'phone',c.phone,{type:'tel'}),field('כתובת למשלוח',p+'address',c.address,{cls:'full'}),field('אימייל',p+'email',c.email,{type:'email',dir:'ltr'}),field('ח.פ / ת.ז',p+'taxId',c.taxId,{inputmode:'numeric'})];
 async function editClient(c){const v=await open(c?'עריכת לקוח':'לקוח חדש',h('div',{class:'f one'},clientFields('k-',c||{})),[['שמירה',()=>{const o=pick(Object.fromEntries(CF.map(k=>[k,$('k-'+k).value])));if(!o.name){$('k-name').focus();return undefined}return o},'p'],['ביטול',null]]);if(!v)return;
@@ -223,6 +224,11 @@ function auto(input,src,choose){const ul=h('ul',{hidden:true}),box=h('div',{clas
 function vEdit(){relist=null;const q=cur,ch=()=>{setDirty(true);tot()};
   const title=h('h1'),state=h('span',{class:'m'}),remote=h('div',{class:'note r',hidden:true});
   const bind=(l,id,k,a)=>{const e=field(l,id,q[k],a);e.lastChild.addEventListener('input',x=>{q[k]=/^(deliveryFee|discount)$/.test(k)?num(x.target.value):x.target.value;ch()});return e};
+  /* 24-hour clock on every device: the native time field follows the phone's own setting */
+  const clock=(l,id,k)=>{const two=n=>String(n).padStart(2,'0'),[a,b]=/^\d{2}:\d{2}$/.test(q[k]||'')?q[k].split(':'):['',''],ms=[...new Set([...Array.from({length:12},(_,i)=>two(i*5)),...(b?[b]:[])])].sort(),
+    H=h('select',{id:id+'-h','aria-label':l+', שעה'},['',...Array.from({length:24},(_,i)=>two(i))].map(v=>h('option',{value:v},v||'--'))),M=h('select',{id:id+'-m','aria-label':l+', דקות'},['',...ms].map(v=>h('option',{value:v},v||'--')));H.value=a;M.value=b;
+    H.onchange=()=>{if(!H.value)M.value='';else if(!M.value)M.value='00';put()};M.onchange=()=>{if(!M.value)H.value='';else if(!H.value){M.value='';toast('בחרו קודם שעה');return}put()};const put=()=>{q[k]=H.value?H.value+':'+M.value:'';ch()};
+    return h('div',{class:'tf',role:'group'},l,h('div',{dir:'ltr'},H,h('b',{},':'),M))};
   /* client */
   const cbox=h('div'),updw=h('label',{hidden:true,style:'display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink)'},h('input',{type:'checkbox',id:'c-upd',style:'width:22px;min-height:22px;margin:0'}),'לעדכן את השינוי גם בכרטיס הלקוח');updw.hidden=true;
   const diff=()=>{const c=S.clients.get(q.clientId);updw.hidden=!(c&&CF.some(k=>c[k]&&q.client[k]&&q.client[k].trim()!==c[k]))};
@@ -243,7 +249,7 @@ function vEdit(){relist=null;const q=cur,ch=()=>{setDirty(true);tot()};
   const pa=auto(ps,v=>{const f=norm(v),a=live().filter(p=>!f||norm(p.name).includes(f)||p.sku.includes(f)).map(p=>({t:p.name,s:fm(p.price),p}));if(v.trim())a.push({t:`פריט חד-פעמי: "${v.trim()}"`,s:'רק להצעה הזו',free:v.trim()});return a},o=>{ps.value='';add(o.p?{sku:o.p.sku,name:o.p.name,price:o.p.price,base:o.p.price,qty:1,note:''}:{sku:'',name:o.free,price:0,base:0,qty:1,note:''});ps.focus({preventScroll:true});ps.nextSibling.hidden=true});
   /* totals */
   const sum=h('div',{class:'sum'}),big=h('strong'),fee=bind('דמי משלוח, כולל מע"מ (₪)','q-fee','deliveryFee',{type:'number',min:0,step:'any',inputmode:'decimal'});
-  const dd=bind('תאריך מסירה','q-dd','delDate',{type:'date'}),ot=bind('שעת יציאה','q-ot','outTime',{type:'time'}),at=bind('שעת הגעה','q-dt','delTime',{type:'time'}),late=h('p',{class:'full d',role:'status',hidden:true},'שעת היציאה מאוחרת משעת ההגעה');
+  const dd=bind('תאריך מסירה','q-dd','delDate',{type:'date'}),ot=clock('שעת יציאה','q-ot','outTime'),at=clock('שעת הגעה','q-dt','delTime'),late=h('p',{class:'full d',role:'status',hidden:true},'שעת היציאה מאוחרת משעת ההגעה');
   const tot=()=>{const pk=q.mode==='pickup';ot.hidden=pk;dd.classList.toggle('full',!pk);at.firstChild.data=pk?'שעת מסירה':'שעת הגעה';late.hidden=pk||!q.outTime||!q.delTime||q.outTime<=q.delTime;const t=totals(q),l=(a,b,c)=>h('div',{class:c},h('span',{},a),h('span',{},b));sum.replaceChildren(...[t.disc?l('הנחה',fm(-t.disc)):null,l('סה"כ לפני מע"מ',fm(t.ex)),l('מע"מ 18%',fm(t.vat)),t.round?l('עיגול',fm(t.round)):null,l('לתשלום, כולל מע"מ',fm(t.total,0),'big')].filter(Boolean));big.textContent=fm(t.total,0);fee.hidden=q.mode==='pickup'};
   const sb=h('button',{class:'p',onclick:()=>save()},'שמירה'),pb=h('button',{class:'s',onclick:()=>pdfFlow()},'PDF');
   const stat=h('select',{id:'q-status','aria-label':'סטטוס',style:'width:auto',onchange:e=>{q.status=e.target.value;ch();[...ib.children].forEach(x=>x.up())}},Object.entries(ST).map(([k,t])=>h('option',{value:k},t)));stat.value=q.status;
@@ -252,7 +258,7 @@ function vEdit(){relist=null;const q=cur,ch=()=>{setDirty(true);tot()};
     h('section',{},h('h2',{},'לקוח'),cbox),h('section',{},h('h2',{},'פריטים'),em,ib,h('div',{style:'margin-top:14px'},pa)),
     h('section',{},h('h2',{},'מסירה והערות'),h('div',{class:'f'},bind('תאריך ההצעה','q-date','date',{type:'date'}),mode,dd,ot,at,late,bind('הערות להצעה','q-notes','notes',{tag:'textarea',rows:2,cls:'full'}))),
     h('section',{},h('h2',{},'סיכום'),h('div',{class:'f'},fee,bind('הנחה על המוצרים (%)','q-disc','discount',{type:'number',min:0,max:100,step:'any',inputmode:'decimal'})),sum,
-      h('div',{class:'r',style:'margin-top:24px'},h('button',{class:'s',onclick:async()=>{if(await leave())dup(q)}},'שכפול להצעה חדשה'),h('button',{class:'d',onclick:async()=>{if(!await open('למחוק את ההצעה?',h('p',{},'היא תימחק בכל המכשירים ואי אפשר לשחזר אותה.'),[['למחוק',1,'p'],['ביטול',null]]))return;try{if(q.rev)await db.doc('quotes/'+q.id).delete();X.delete(q.id);S.quotes.delete(q.id);setDirty(false);cur=null;go({v:'quotes'});toast('ההצעה נמחקה')}catch(e){toast(errMsg(e))}}},'מחיקה'))));
+      h('div',{class:'r',style:'margin-top:24px'},h('button',{class:'s',onclick:async()=>{if(await leave())dup(q)}},'שכפול להצעה חדשה'),h('button',{class:'d',onclick:async()=>{if(!await open('למחוק את ההצעה?',h('p',{},'היא תימחק בכל המכשירים. מנהל יכול לשחזר אותה מסל המחזור.'),[['למחוק',1,'p'],['ביטול',null]]))return;try{if(q.rev)await db.doc('quotes/'+q.id).update({deletedAt:Date.now()});X.delete(q.id);S.quotes.delete(q.id);setDirty(false);cur=null;go({v:'quotes'});toast('ההצעה נמחקה')}catch(e){toast(errMsg(e))}}},'מחיקה'))));
   $('barslot').replaceChildren(h('div',{class:'bar'},h('div',{class:'w'},h('div',{class:'g'},h('span',{style:'font-size:14px'},'לתשלום'),big),pb,sb)));$('barslot').firstChild.style.position='static';
   q.items.forEach(i=>ib.append(row(i)));none();
   ed={busy:b=>{sb.disabled=pb.disabled=b;sb.textContent=b?'שומר…':'שמירה'},upd:()=>!updw.hidden&&$('c-upd')?.checked,mark:()=>{state.textContent=dirty?'יש שינויים שלא נשמרו':q.rev?'נשמר במערכת':''},
@@ -303,12 +309,53 @@ async function pdfFlow(){const q=cur;if(!q.items.length)return toast('צריך �
   }catch(e){console.error(e);ed?.busy(false);toast('הפקת ה-PDF לא הצליחה')}}
 
 /* ---------- start ---------- */
+/* ---------- recycle bin and backups (documents under meta/, managers only) ---------- */
+const KEEP=14,DAYS=60,long=p=>tm(p,90000),rows=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+const when=t=>new Date(t).toLocaleString('he-IL',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+async function collect(since){const bs=rows(await long(getDocs(collection(fs,'branches')))),o={app:'haderech-quotes',v:1,at:Date.now(),since:since||0,products:rows(await long(getDocs(collection(fs,'products')))),branches:[]};
+  for(const b of bs){const q=collection(fs,`branches/${b.id}/quotes`),[qs,cs,n]=await long(Promise.all([getDocs(since?query(q,where('updatedAt','>=',since)):q),getDocs(collection(fs,`branches/${b.id}/clients`)),getDoc(doc(fs,`branches/${b.id}/meta/counter`))]));o.branches.push({...b,next:n.data()?.next||null,quotes:rows(qs),clients:rows(cs)})}return o}
+const count=o=>({quotes:o.branches.reduce((s,b)=>s+b.quotes.length,0),clients:o.branches.reduce((s,b)=>s+b.clients.length,0),products:o.products.length});
+const say=n=>`${n.quotes} הצעות, ${n.clients} לקוחות, ${n.products} מוצרים`;
+async function autoBackup(){const day=iso(),st=doc(fs,'meta/backupState');let mine=false;try{
+    mine=await tm(runTransaction(fs,async t=>{const s=(await t.get(st)).data()||{};if(s.last===day||s.running&&Date.now()-s.running<600000)return false;t.set(st,{last:s.last||'',running:Date.now()});return true}));if(!mine)return;
+    const o=await collect(Date.now()-DAYS*864e5),txt=JSON.stringify(o),parts=[];for(let i=0;i<txt.length;i+=220000)parts.push(txt.slice(i,i+220000));
+    const id=`backup_${day}`;for(let i=0;i<parts.length;i++)await long(setDoc(doc(fs,`meta/${id}_${i}`),{text:parts[i]}));
+    await long(setDoc(doc(fs,'meta/'+id),{kind:'backup',day,at:o.at,parts:parts.length,...count(o)}));await tm(setDoc(st,{last:day}));
+    const old=rows(await tm(getDocs(query(collection(fs,'meta'),where('kind','==','backup'))))).sort((a,b)=>b.day.localeCompare(a.day)).slice(KEEP);
+    for(const b of old){await tm(deleteDoc(doc(fs,'meta/'+b.id)));for(let i=0;i<b.parts;i++)await tm(deleteDoc(doc(fs,`meta/${b.id}_${i}`)))}
+    if(page.v==='admin')vAdmin()
+  }catch(e){console.error('backup',e);if(mine)try{await tm(setDoc(st,{last:''}))}catch{}}}
+async function backupBox(box){box.replaceChildren(h('p',{class:'m'},'טוען…'));let list=[];try{list=rows(await tm(getDocs(query(collection(fs,'meta'),where('kind','==','backup'))))).sort((a,b)=>b.day.localeCompare(a.day))}catch(e){return box.replaceChildren(h('p',{class:'d'},errMsg(e)))}
+  const file=h('input',{type:'file',accept:'.json',onchange:async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await restore(JSON.parse(await f.text()))}catch(x){toast('הקובץ הזה הוא לא גיבוי של המערכת')}}});
+  box.replaceChildren(h('p',{},list.length?`גיבוי אחרון: ${when(list[0].at)}`:'הגיבוי הראשון ייווצר תוך כמה שניות מהכניסה.'),
+    h('div',{class:'r',style:'margin-top:12px'},h('button',{class:'s',onclick:()=>go({v:'trash'})},'סל מחזור'),list.length>0&&h('button',{class:'s',onclick:()=>pickBackup(list)},'שחזור מגיבוי'),h('button',{class:'s',onclick:e=>download(e.currentTarget)},'הורדת עותק מלא'),h('button',{class:'s',onclick:()=>file.click()},'שחזור מקובץ')))}
+async function download(b){b.disabled=true;b.textContent='מכין…';try{const o=await collect(),url=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));
+    await open('העותק מוכן',[h('p',{},say(count(o))),h('p',{class:'m',style:'margin:8px 0 14px'},'הקובץ כולל פרטי לקוחות. שמרו אותו במקום פרטי.'),h('a',{class:'btn p',style:'width:100%',href:url,download:`גיבוי_הצעות_מחיר_${iso()}.json`},'שמירת הקובץ')],[['סגירה',null]]);setTimeout(()=>URL.revokeObjectURL(url),60000)
+  }catch(e){toast(errMsg(e))}b.disabled=false;b.textContent='הורדת עותק מלא'}
+async function pickBackup(list){const v=await open('מאיזה יום לשחזר?',h('div',{},list.map(b=>h('button',{type:'button',class:'li',onclick:()=>close(b)},h('b',{},he(b.day)),h('span',{class:'m'},when(b.at).split(', ').pop()),h('span',{class:'m'},say(b))))),[['ביטול',null]]);if(!v)return;
+  try{toast('טוען את הגיבוי…');let t='';for(let i=0;i<v.parts;i++){const d=await tm(getDoc(doc(fs,`meta/${v.id}_${i}`)));if(!d.exists())throw{code:'part'};t+=d.data().text}await restore(JSON.parse(t))}catch(e){console.error(e);toast('לא הצלחנו לקרוא את הגיבוי הזה')}}
+async function restore(o){if(o?.app!=='haderech-quotes'||!Array.isArray(o.branches)||!Array.isArray(o.products))throw{code:'bad'};
+  const cur=new Map([...S.products.values()].map(p=>[p.id,p])),diff=o.products.filter(p=>{const c=cur.get(p.id);return!c||num(c.price)!==num(p.price)||c.name!==p.name||!!c.archived!==!!p.archived});
+  const v=await open(`גיבוי מ-${when(o.at)}`,[h('p',{},say(count(o))),h('p',{class:'m',style:'margin-top:8px'},'השלמת חסרים מחזירה הצעות ולקוחות שכבר לא קיימים במערכת, ולא משנה את מה שקיים. החזרת הקטלוג מחליפה את השמות והמחירים בכל הסניפים.')],[['להשלים הצעות ולקוחות חסרים','docs','p'],...(diff.length?[[`להחזיר את הקטלוג (${diff.length} שינויים)`,'cat']]:[]),['ביטול',null]]);
+  if(!v)return;if(v==='cat'&&!await open('להחליף את הקטלוג?',h('p',{},`${diff.length} פריטים יחזרו לשם ולמחיר של ${he(iso(new Date(o.at)))}, בכל הסניפים.`),[['להחליף',1,'p'],['ביטול',null]]))return;
+  try{const w=[];if(v==='cat')for(const p of diff)w.push(['products/'+p.id,p]);
+    else for(const b of o.branches){const root=`branches/${b.id}`;if(!(await tm(getDoc(doc(fs,root)))).exists()){const {quotes,clients,next,id,...d}=b;w.push([root,d]);if(next)w.push([root+'/meta/counter',{next}])}
+      for(const k of['clients','quotes'])for(let i=0;i<b[k].length;i+=50)await long(Promise.all(b[k].slice(i,i+50).map(async d=>{const p=`${root}/${k}/${d.id}`;if(!(await getDoc(doc(fs,p))).exists())w.push([p,d])})))}
+    for(let i=0;i<w.length;i+=200){const bt=writeBatch(fs);for(const[p,d]of w.slice(i,i+200))bt.set(doc(fs,p),clone(d));await long(bt.commit())}
+    toast(v==='cat'?`הקטלוג הוחזר: ${w.length} פריטים`:w.length?`שוחזרו ${w.length} רשומות`:'לא היה מה להשלים, הכול קיים')}catch(e){console.error(e);toast(errMsg(e))}}
+function vTrash(){relist=null;const box=h('div',{},h('p',{class:'m'},'טוען…'));view.replaceChildren(h('button',{style:'padding-inline:0',onclick:()=>nav({v:'admin'})},'→ ניהול'),h('div',{class:'top'},h('h1',{},'סל מחזור')),h('p',{class:'m',style:'margin-bottom:12px'},`${BRD.name}. שחזור מחזיר את הפריט בכל המכשירים.`),box);
+  const line=(t,s,fn)=>{const e=h('div',{class:'li'},h('b',{},t),h('button',{class:'s',onclick:async ev=>{ev.target.disabled=true;try{await fn();e.remove();toast('שוחזר')}catch(x){ev.target.disabled=false;toast(errMsg(x))}}},'שחזור'),h('span',{class:'m'},s));return e};
+  tm(Promise.all(['quotes','clients'].map(k=>getDocs(query(collection(fs,P(k)),where('deletedAt','>',0)))))).then(([q,c])=>{if(page.v!=='trash')return;const by=(a,b)=>b.deletedAt-a.deletedAt,
+    l=[...rows(q).sort(by).map(x=>line(x.client.name,`הצעה ${x.num}, ${fm(x.total,0)}. נמחקה ${when(x.deletedAt)}`,()=>db.doc('quotes/'+x.id).update({deletedAt:null}))),...rows(c).sort(by).map(x=>line(x.name,`לקוח. נמחק ${when(x.deletedAt)}`,()=>db.doc('clients/'+x.id).update({deletedAt:null}))),...[...S.products.values()].filter(p=>p.archived).map(p=>line(p.name,`פריט ${p.sku}, ${fm(p.price)}. הוסר מהקטלוג`,()=>db.doc('products/'+p.id).update({archived:false})))];
+    box.replaceChildren(...(l.length?l:[h('div',{class:'empty'},h('h2',{},'סל המחזור ריק'))]))}).catch(e=>box.replaceChildren(h('p',{class:'d'},errMsg(e))))}
+
 /* ---------- management ---------- */
 let team=[];
-function vAdmin(){relist=null;const bl=h('div'),tl=h('div');
+function vAdmin(){relist=null;const bl=h('div'),tl=h('div'),bk=h('div');
   view.replaceChildren(h('div',{class:'top'},h('h1',{},'ניהול')),
     h('section',{},h('div',{class:'top'},h('h2',{},'סניפים'),h('button',{class:'s',onclick:()=>editBranch()},'סניף חדש')),h('p',{class:'m'},'הפרטים כאן מופיעים בראש ה-PDF של כל סניף.'),bl),
-    h('section',{},h('div',{class:'top'},h('h2',{},'משתמשים'),h('button',{class:'s',onclick:()=>editMember()},'משתמש חדש')),h('p',{class:'m'},'מנהל רואה את כל הסניפים ומשנה מחירים. סניף רואה רק את ההצעות והלקוחות שלו.'),tl));
+    h('section',{},h('div',{class:'top'},h('h2',{},'משתמשים'),h('button',{class:'s',onclick:()=>editMember()},'משתמש חדש')),h('p',{class:'m'},'מנהל רואה את כל הסניפים ומשנה מחירים. סניף רואה רק את ההצעות והלקוחות שלו.'),tl),
+    h('section',{},h('h2',{},'גיבוי ושחזור'),h('p',{class:'m',style:'margin-bottom:8px'},`גיבוי נשמר אוטומטית פעם ביום, בכניסה הראשונה של מנהל. נשמרים ${KEEP} ימים, עם ההצעות מ-${DAYS} הימים האחרונים. רק מנהלים רואים אותו.`),bk));backupBox(bk);
   const draw=()=>{bl.replaceChildren(...BRS.map(b=>h('button',{class:'li',onclick:()=>editBranch(b)},h('b',{},b.name),h('span',{class:'m'},b.id===BR?'מוצג עכשיו':''),h('span',{class:'m'},b.address||''))));
     tl.replaceChildren(...team.map(m=>h('button',{class:'li',onclick:()=>editMember(m)},h('b',{},m.name||m.email),h('span',{class:m.active?'m':'d'},!m.active?'חסום':m.role==='admin'?'מנהל':BRS.find(b=>b.id===m.branch)?.name||'בלי סניף'),h('span',{class:'m'},m.email))))};
   draw();vAdmin.draw=draw;tm(getDocs(collection(fs,'members'))).then(s=>{team=s.docs.map(d=>({...d.data(),uid:d.id})).sort((a,b)=>String(a.name).localeCompare(String(b.name),'he'));if(page.v==='admin')draw()}).catch(e=>toast(errMsg(e)))}
@@ -347,11 +394,11 @@ async function enter(u){const ref=doc(fs,'members/'+u.uid);let m=await tm(getDoc
   ME={...m.data(),uid:u.uid};if(!ME.active){ME=null;return vStop('הגישה לחשבון הזה חסומה','פנו למנהל המערכת.')}
   if(isAdmin()){BRS=(await tm(getDocs(collection(fs,'branches')))).docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.name.localeCompare(b.name,'he'));if(!BRS.length)return vSetup()}
   else{const b=ME.branch?await tm(getDoc(doc(fs,'branches/'+ME.branch))):null;if(!b?.exists())return vStop('החשבון לא משויך לסניף','בקשו מהמנהל לבחור לכם סניף.');BRS=[{...b.data(),id:b.id}]}
-  let last='';try{last=localStorage.getItem('hl_branch')}catch{}BRD=BRS.find(b=>b.id===last)||BRS[0];BR=BRD.id;db=store;chrome(true);drawWho();go({v:'quotes'});connect()}
+  let last='';try{last=localStorage.getItem('hl_branch')}catch{}BRD=BRS.find(b=>b.id===last)||BRS[0];BR=BRD.id;db=store;chrome(true);drawWho();go({v:'quotes'});connect();if(isAdmin())setTimeout(autoBackup,6000)}
 let slow,unQ=null;
 const fail=e=>{console.error(e);clearTimeout(slow);net(e?.code==='permission-denied'?'הגישה לנתונים השתנתה. צאו והיכנסו מחדש.':e?.code==='resource-exhausted'?errMsg(e):'החיבור לנתונים נותק. רעננו את הדף.')};
 const okay=(k,s)=>{if(!s.metadata.fromCache)ready[k]=true;if(allReady()){clearTimeout(slow);net('')}};
-function got(k,s){let m=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(k==='quotes'){more=s.docs.length>=LIM;if(!s.metadata.fromCache)for(const c of s.docChanges())if(c.type==='removed'&&s.docs.length<LIM)X.delete(c.doc.id);m=new Map([...X,...m])}S[k]=m;okay(k,s);
+function got(k,s){let m=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]).filter(([id,d])=>{if(d.deletedAt&&k==='quotes')X.delete(id);return!d.deletedAt}));if(k==='quotes'){more=s.docs.length>=LIM;if(!s.metadata.fromCache)for(const c of s.docChanges())if(c.type==='removed'&&s.docs.length<LIM)X.delete(c.doc.id);m=new Map([...X,...m])}S[k]=m;okay(k,s);
   if(page.v==='edit'){if(k==='products')ed?.prices();if(k==='quotes'&&cur?.rev&&m.has(cur.id)&&!s.metadata.fromCache&&!s.metadata.hasPendingWrites)ed?.remote(m.get(cur.id));if(k==='clients')ed?.sync()}else relist?.()}
 function subQuotes(){unQ?.();unQ=onSnapshot(query(collection(fs,P('quotes')),orderBy('updatedAt','desc'),limit(LIM)),{includeMetadataChanges:true},s=>got('quotes',s),fail)}
 function connect(){slow=setTimeout(()=>net('הנתונים עוד לא נטענו. בדקו את החיבור לאינטרנט.'),10000);subQuotes();
