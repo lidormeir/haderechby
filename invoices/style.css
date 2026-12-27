@@ -69,3 +69,4 @@ textarea{width:100%;min-height:180px;font:15px/1.5 Heebo,Arial,sans-serif;border
 
 #home{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 16px;background:#f3cf6d;color:#171412;font-weight:700;text-decoration:none;border-bottom:1px solid #0002}
 .thumbs img:not([src]){min-height:120px;background:var(--soft)}
+.seg.pay{flex-wrap:wrap}.seg.pay button{flex:1 0 30%}

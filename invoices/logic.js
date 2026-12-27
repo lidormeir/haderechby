@@ -63,9 +63,11 @@ L.mathIssues = d => {
   // שורה בלי מחיר ובלי סכום (משטח, בונוס) לא מפריעה לבדיקת הסכום
   const priced = d.lines.filter(l => l.total !== null);
   if (priced.length && d.lines.every(l => l.total !== null || !l.price)) {
-    const gross = L.r2(priced.reduce((a, l) => a + l.total, 0)), sum = L.r2(gross - Math.abs(d.discount));
+    const gross = L.r2(priced.reduce((a, l) => a + l.total, 0)), dn = L.r2(gross - Math.abs(d.discount)), up = L.r2(gross + Math.abs(d.discount));
     const target = d.vatInLines ? d.total : (d.subtotal ?? (d.vat === null ? d.total : L.r2(d.total - d.vat)));
-    if (target !== null && Math.abs(Math.abs(sum) - Math.abs(target)) > 0.6)
+    // "הנחה" שלילית היא עיגול כלפי מעלה, לכן בודקים את שני הכיוונים
+    const off = v => Math.abs(Math.abs(v) - Math.abs(target)), sum = target !== null && off(up) < off(dn) ? up : dn;
+    if (target !== null && off(sum) > 0.6)
       out.push({ text: `סכום השורות הוא ${L.money(sum)}, אבל בחשבונית רשום ${L.money(target)}` });
   }
   if (d.subtotal !== null && d.vat !== null && d.total !== null && Math.abs(d.subtotal + d.vat - d.total) > 0.6)
@@ -96,16 +98,16 @@ const packNum = s => { const m = String(s || '').match(/\d+(\.\d+)?/); return m 
 L.noise = t => /יתר[הת]\s+(ב?כרטיס|ה?לקוח|קודמת|ב?חשבון|לתשלום)/.test(t) || /עיגול/.test(t) || (/קרטונים/.test(t) && /(לא|אינ[הו])\s+(שימש|נכלל|כולל)/.test(t));
 
 // מצב תשלום: paid שולם, debit ירד בהוראת קבע, open נשאר לשלם
-L.METHODS = { transfer: 'העברה', debit: 'הוראת קבע' };
+L.METHODS = { transfer: 'העברה', debit: 'הוראת קבע', card: 'אשראי', cash: 'מזומן', other: 'אחר' };
 L.payment = (x, term, today) => {
   if (!L.sign(x.type) || x.dup) return { state: 'none' };
   const p = x.dec.pay;
-  if (p?.method === 'transfer') return { state: 'paid', method: 'transfer', date: p.date, ref: p.ref || '' };
+  if (p && p.method !== 'debit' && L.METHODS[p.method]) return { state: 'paid', method: p.method, date: p.date || '', ref: p.ref || '' };
   if (p?.method === 'debit') return { state: p.date && p.date <= today ? 'paid' : 'debit', method: 'debit', date: p.date || '', ref: p.ref || '' };
   if (p?.method !== 'none' && term && x.date >= term.from) return { state: 'debit', method: 'debit', date: '', ref: '', auto: true, day: term.day };
   return { state: 'open' };
 };
-L.payText = p => p.state === 'paid' ? `שולם ב${L.METHODS[p.method]} ${L.dmy(p.date)}` : p.state === 'debit' ? 'הוראת קבע' + (p.date ? `, חיוב ${L.dmy(p.date)}` : p.day ? `, חיוב ב-${p.day} לחודש` : '') : p.state === 'open' ? 'לא שולם' : '';
+L.payText = p => p.state === 'paid' ? ('שולם' + (p.method === 'other' ? '' : ` ב${L.METHODS[p.method]}`) + (p.date ? ' ' + L.dmy(p.date) : '')) : p.state === 'debit' ? 'הוראת קבע' + (p.date ? `, חיוב ${L.dmy(p.date)}` : p.day ? `, חיוב ב-${p.day} לחודש` : '') : p.state === 'open' ? 'לא שולם' : '';
 
 L.analyze = (invs, decs, agreed, suppliers, terms = [], cartons = []) => {
   const alias = new Map();
@@ -121,6 +123,8 @@ L.analyze = (invs, decs, agreed, suppliers, terms = [], cartons = []) => {
     return v;
   };
   // יחידות בקרטון לפי ספק ומק״ט
+  // ספק שהמחירים שלו זזים כל יום (ירקות): מתריעים רק על קפיצה גדולה מ-loose אחוז, חוץ מפריטי strict
+  const loose = new Map(cartons.filter(c => c.loose).map(c => [resolve(c.supplier, c.taxId), { pct: c.loose, strict: new Set((c.strict || []).map(L.norm)) }]));
   const box = new Map(cartons.flatMap(c => Object.entries(c.units || {}).map(([k, v]) => [resolve(c.supplier, c.taxId) + '|' + L.norm(k), v])));
   const agr = new Map();
   for (const a of agreed) {
@@ -204,13 +208,16 @@ L.analyze = (invs, decs, agreed, suppliers, terms = [], cartons = []) => {
       }
       const a = (it.code && agr.get(x.supplier + '|c|' + L.norm(it.code) + '|' + uk)) || agr.get(x.supplier + '|n|' + L.norm(it.name) + '|' + uk) || agr.get(x.supplier + '|n|' + n + '|' + uk);
       const ag = a && (a.list || []).filter(e => e.from <= x.date).sort((p, q) => p.from.localeCompare(q.from)).at(-1);
-      let ref = ag ? ag.price : it.refs[uk];
+      const lo = loose.get(x.supplier), soft = lo && !lo.strict.has(c) ? lo.pct : 0, base = it.refs[uk + '@'] || '';
+      let ref = ag && (!soft || ag.from > base) ? ag.price : it.refs[uk];
       if (ref === undefined) ref = it.refs[uk] = eff;
       const tol = 0.004 + 0.005 / Math.max(Math.abs(l.qty || 1), 0.01);
-      if (Math.abs(eff - ref) > tol) {
+      if (soft && ag && ag.from > base) { it.refs[uk] = ag.price; it.refs[uk + '@'] = ag.from; }
+      if (soft ? Math.abs(eff / ref - 1) * 100 > soft : Math.abs(eff - ref) > tol) {
         const e = { ...entry, decision: v === 'dispute' ? 'dispute' : 'open', kind: 'price', ref, diff: (eff - ref) * entry.qty, pct: ref ? (eff / ref - 1) * 100 : 0 };
         changes.push(e); x.diff += e.diff;
-        flag('price', v === 'dispute' ? 'info' : 'bad', `${l.name}: ${eff > ref ? 'עלה' : 'ירד'} מ-${L.money(ref)} ל-${L.money(eff)}${v === 'dispute' ? ' (בבירור)' : ''}`, { line: l.id });
+        flag('price', v === 'dispute' ? 'info' : 'bad', `${l.name}: ${eff > ref ? 'עלה' : 'ירד'} מ-${L.money(ref)} ל-${L.money(eff)}${soft ? ` (${Math.round(Math.abs(e.pct))}%)` : ''}${v === 'dispute' ? ' (בבירור)' : ''}`, { line: l.id });
+        if (soft) { it.refs[uk] = eff; it.refs[uk + '@'] = x.date; }
       }
       else if (v === 'ok' && it.ref !== undefined && !unitCh && Math.abs(eff - it.ref) > tol) // שינוי שאושר: נשאר בדוח, בלי הפרש
         changes.push({ ...entry, kind: 'price', ref: it.ref, diff: 0, pct: it.ref ? (eff / it.ref - 1) * 100 : 0 });

@@ -166,8 +166,8 @@ const payCls = { paid: 'okc', debit: '', open: '' };
 const totals = s => s.paid || s.debit || s.credit ? `<dl class="tot"><div><dt>סה״כ חשבוניות</dt><dd>${m$(s.total)}</dd></div>${s.credit ? `<div><dt>מתוכם זיכויים</dt><dd>${m$(s.credit)}</dd></div>` : ''}${s.paid ? `<div><dt>שולם</dt><dd>${m$(s.paid)}</dd></div>` : ''}${s.debit ? `<div><dt>בהוראת קבע</dt><dd>${m$(s.debit)}</dd></div>` : ''}</dl>` : '';
 const payForm = docs => {
   const p = S.pay, on = docs.filter(x => p.ids.includes(x.id)), sum = L.r2(on.reduce((a, x) => a + x.amount, 0));
-  return `<div class="list"><div class="ln"><b class="t">סימון תשלום</b><div class="seg">${Object.entries(L.METHODS).map(([k, v]) => `<button data-a="pmethod" data-k="${k}" aria-pressed="${p.method === k}">${v}</button>`).join('')}</div>
-  <div class="kv"><label class="f">${p.method === 'debit' ? 'תאריך חיוב (אפשר להשאיר ריק)' : 'תאריך ההעברה'}<input id="paydate" data-p="date" type="date" value="${esc(p.date)}"></label><label class="f">אסמכתא (לא חובה)<input id="payref" data-p="ref" value="${esc(p.ref)}" autocomplete="off"></label></div>
+  return `<div class="list"><div class="ln"><b class="t">סימון תשלום</b><div class="seg pay">${Object.entries(L.METHODS).map(([k, v]) => `<button data-a="pmethod" data-k="${k}" aria-pressed="${p.method === k}">${v}</button>`).join('')}</div>
+  <div class="kv"><label class="f">${p.method === 'transfer' ? 'תאריך ההעברה' : p.method === 'debit' ? 'תאריך חיוב (אפשר להשאיר ריק)' : 'תאריך התשלום (אם ידוע)'}<input id="paydate" data-p="date" type="date" value="${esc(p.date)}"></label><label class="f">אסמכתא (לא חובה)<input id="payref" data-p="ref" value="${esc(p.ref)}" autocomplete="off"></label></div>
   ${docs.length > 1 ? docs.map(x => `<label class="chk"><input type="checkbox" data-pay="${x.id}" ${p.ids.includes(x.id) ? 'checked' : ''}><span>${L.TYPES[x.type]} ${esc(x.d.number)}, ${dt(x.date)}</span><b>${m$(x.amount)}</b></label>`).join('') : ''}
   <div class="btns"><button class="gold" data-a="paysave" ${on.length ? '' : 'disabled'}><span>שמירה (${m$(sum)})</span></button><button data-a="payclose">ביטול</button></div></div></div>`;
 };
@@ -304,7 +304,7 @@ const act = {
   paysave: async b => {
     const p = S.pay, t = L.ymd(new Date());
     if (p.method === 'transfer' && !p.date) return toast('צריך למלא את תאריך ההעברה');
-    if (p.method === 'transfer' && p.date > t) return toast('תאריך ההעברה עוד לא הגיע');
+    if (p.method !== 'debit' && p.date > t) return toast('תאריך התשלום עוד לא הגיע');
     b.disabled = true; document.activeElement?.blur();
     try { for (const id of [...p.ids]) { await decide(id, { pay: { method: p.method, date: p.date, ref: p.ref.trim() } }); p.ids = p.ids.filter(i => i !== id); } S.pay = null; toast('התשלום נשמר'); }
     catch (e) { toast(p.ids.length ? `${p.ids.length} מסמכים לא נשמרו. כדאי ללחוץ שוב על שמירה` : errText(e)); }
@@ -359,7 +359,7 @@ const act = {
     const i = findItem(S.view), v = $('#nbox').value.trim(), n = L.num(v); if (v && !(n > 0)) return toast('צריך למלא מספר גדול מאפס');
     const o = raw.cartons.find(c => A.resolve(c.supplier, c.taxId) === i.supplier), units = { ...(o?.units || {}) };
     for (const k in units) if (L.norm(k) === L.norm(i.code)) delete units[k]; if (n) units[i.code] = n;
-    await db.doc('decisions/cartons/items/' + (o?.id || hash(L.norm(i.supplier)))).set({ supplier: o?.supplier || i.supplier, taxId: o?.taxId || '', units }); document.activeElement?.blur(); toast('הכמות בקרטון נשמרה'); refresh();
+    await db.doc('decisions/cartons/items/' + (o?.id || hash(L.norm(i.supplier)))).set({ ...(o?.loose ? { loose: o.loose, strict: o.strict || [] } : {}), supplier: o?.supplier || i.supplier, taxId: o?.taxId || '', units }); document.activeElement?.blur(); toast('הכמות בקרטון נשמרה'); refresh();
   },
   setprice: async () => { const i = findItem(S.view), p = L.num($('#np').value), f = $('#nd').value; if (!p || !f) return toast('צריך למלא מחיר ותאריך'); await agree(i, i.unit || '', p, f); document.activeElement?.blur(); toast('המחיר נשמר'); refresh(); },
   delprice: async b => { const a = raw.agreed.find(a => a.id === b.dataset.id), { id, ...body } = a; body.list = a.list.filter(e => e.from !== b.dataset.k); body.list.length ? await db.doc('agreed/' + id).set(body) : await db.doc('agreed/' + id).delete(); },
