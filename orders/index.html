@@ -568,5 +568,16 @@ const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
 }
 </script>
+<script data-ver="99de0e4fdfac">
+/* a page opened from the Home Screen can stay in memory for days. When it comes back into view, and every 5 minutes,
+   it asks whether a newer version is on the site and reloads itself, never in the middle of a form or a dialog. */
+(()=>{const V=document.currentScript.dataset.ver;let at=0,last=Date.now(),want='';
+const busy=()=>!document.getElementById('form').hidden||!document.getElementById('dlg').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+const go=quiet=>{if(!want||busy()||quiet&&Date.now()-last<60000)return;try{if(sessionStorage.getItem('ver')==want)return;sessionStorage.setItem('ver',want)}catch(e){return}location.reload()};
+const look=async quiet=>{if(document.hidden)return;if(want)return go(quiet);if(Date.now()-at<20000)return;at=Date.now();
+ try{const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;const m=(await r.text()).match(/data-ver="([0-9a-f]{12})"/);if(m&&m[1]!=V){want=m[1];go(quiet)}}catch(e){}};
+['pointerdown','keydown'].forEach(k=>addEventListener(k,()=>last=Date.now(),true));
+document.addEventListener('visibilitychange',()=>look());addEventListener('pageshow',e=>{if(e.persisted)look()});setInterval(()=>look(true),300000)})();
+</script>
 </body>
 </html>
