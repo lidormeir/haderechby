@@ -565,11 +565,16 @@ function sItem(i){let t=String(i.text||'').trim(),q=+i.q||0,note=i.q?String(i.no
  const cat0=i.pid&&(bySku(1054)||{}).id==i.pid?'גדול':'',sz=sizeOf(t)||cat0||(/גודל/.test(note)?sizeOf(note):'');
  const name=g=='kish'?'קיש '+(sz||'(גודל לא רשום)'):g=='pash'?'מגש מיני פשטידות'+(sz?' '+sz:''):g=='cups'?'קינוחי כוסות'+(sz?', מגש '+sz:''):(g=='fruit'?'פלטה פירות':'פלטה קינוחים')+' '+(sz?FEM[sz]:'(גודל לא רשום)');
  const own=t.replace(SIZEW,'$1').replace(SIZEW,'$1').replace(g=='kish'||g=='pash'?/פשטיד(ת|ה|ות)|קישים|קיש|מיני/g:g=='cups'?/קינוח(ים|י)?|ב?כוסות|ב?כוס/g:/קינוח(ים|י)?|פירות|חתוכים|העונה/g,' ').replace(/(^|\s)(מגשי?|פלט(ה|ת|ות)|בטעמים|טעמים|סוגים)(?=\s|$)/g,' ').replace(/[\-–:,]+/g,' ').replace(/\s+/g,' ').trim();
- return{g,q,name,hand,nosz:!sz&&g!='pash'&&g!='cups',k:sKinds(q,own,note),must:g=='kish'||g=='pash'}}
+ return{g,q,name,hand,nosz:!sz&&g!='pash'&&g!='cups',k:sKinds(q,own,note,g=='pash'),must:g=='kish'||g=='pash'}}
 /* the kinds inside one line, as [kind, how many]. A note that can't be divided surely stays whole. */
-function sKinds(q,own,note){const raw=String(note||'').replace(/(^|[;,.]\s*)גודל:\s*[^;,.]*/g,'$1').replace(/(^|[;,.\s])\d+\s*(פרוסות|פרוסה|יחידות|יח[׳'״"]?|חצאים)(?![א-ת])/g,'$1').replace(/(^|[;,.]\s*)(טעמים|טעם|סוגים|סוג)( לבחירה)?\s*:\s*/g,'$1').replace(/^[\s.,;]+|[\s.,;]+$/g,'');
- if(own)return[[own+(raw?' ('+raw+')':''),q]];if(!raw)return[[NOF,q]];
+/* a tray of mini pashtida can hold several kinds: the mix is one kind of tray, written in one fixed order however the worker wrote it */
+function sMix(t){const F=[...new Set([...kinds('qui'),'גבינות','גבינה','תרד','תירס','קישואים','זוקיני','כרובית','פטה','בולגרית','חצילים','עגבניות','זיתים','פלפלים','מגוון'])].sort((a,b)=>b.length-a.length),out=[];
+ for(let x of t.split(/[,;+\/\n]|\.(?!\d)/)){x=x.trim();if(!x)continue;const L=[];let y=x;while(y){y=y.replace(/^[\s\-–]+/,'');if(!y)break;const f=F.find(f=>y==f||y.startsWith(f+' '))||(L.length&&y[0]=='ו'&&F.find(f=>y.slice(1)==f||y.slice(1).startsWith(f+' ')));if(!f)break;L.push(f);y=y.slice(f.length+(y.startsWith(f)?0:1)).trim()}y?out.push(x):out.push(...L)}
+ return[...new Set(out)].sort((a,b)=>a.localeCompare(b,'he')).join(', ')}
+function sKinds(q,own,note,mix){const raw=String(note||'').replace(/(^|[;,.]\s*)גודל:\s*[^;,.]*/g,'$1').replace(/(^|[;,.\s])\d+\s*(פרוסות|פרוסה|יחידות|יח[׳'״"]?|חצאים)(?![א-ת])/g,'$1').replace(/(^|[;,.]\s*)(טעמים|טעם|סוגים|סוג)( לבחירה)?\s*:\s*/g,'$1').replace(/^[\s.,;]+|[\s.,;]+$/g,'');
+ if(mix&&own)return[[sMix(own+(raw?', '+raw:'')),q]];if(own)return[[own+(raw?' ('+raw+')':''),q]];if(!raw)return[[NOF,q]];
  const op=/לבחירת הלקוח/,S=raw.split(/[,;+\/\n]|\.(?!\d)/).map(x=>x.trim()).filter(Boolean);if(!S.length)return[[NOF,q]];
+ if(mix&&!/\d/.test(raw)&&!op.test(raw))return[[sMix(raw),q]];
  if(S.some(x=>/^(ללא|בלי|עם|לא|נא|חתוך|פרוס|בצד|אלרג|טבעוני|צמחוני|כשר|לשים|להוסיף|חם|קר)/.test(x)))return[[raw,q]];
  const P=S.map(x=>{let m=x.match(/^(\d+)\s*[×xX*]?\s*(.+)$/)||null,n=null;if(m){n=+m[1];x=m[2]}else if(m=x.match(/^(.+?)\s*[×xX*]?\s*(\d+)$/)){n=+m[2];x=m[1]}return[op.test(x)?OPEN:x.replace(/^(קיש|פשטידת)\s+/,'').trim(),n]});
  if(P.length==1&&P[0][1]==null)return[[P[0][0],q]];if(P.every(x=>x[1]==null)&&P.length!=q)return[[raw,q]];
@@ -579,7 +584,7 @@ function supData(from,to,nod){const G={},oth={},W=[],A=Object.values(orders).fil
   if(wait){W.push([z.g,`לא נספר, הסניף עוד בבירור: ${z.q} × ${z.name} (${who})`]);return}
   if(i.done){done+=z.q;if(nod)return}
   const P=(G[z.g]=G[z.g]||{})[z.name]=G[z.g][z.name]||{q:0,k:{},o:[],d:{}};P.q+=z.q;P.d[o.date]=(P.d[o.date]||0)+z.q;z.k.forEach(([k,n])=>{const kk=nq(k).replace(/\s+/g,' ');const K=P.k[kk]=P.k[kk]||{t:k,n:0,d:{}};K.n+=n;K.d[o.date]=(K.d[o.date]||0)+n});P.o.push({o,q:z.q,i});
-  if(z.must&&z.k.some(k=>k[0]==NOF||k[0]==OPEN))W.push([z.g,`לא נסגר סוג: ${z.name} (${who})`]);if(z.nosz)W.push([z.g,`לא רשום גודל${z.hand?', ונרשם ביד. לבדוק גם את הכמות':''}: ${lab(i)} (${who})`]);else if(z.hand)W.push([z.g,`נרשם ביד, לבדוק את הכמות: ${lab(i)} (${who})`])})});
+  if(z.must&&z.k.some(k=>k[0]==NOF||k[0]==OPEN))W.push([z.g,`לא נסגר סוג: ${z.name} (${who})`]);if(z.g=='pash'&&z.q>1&&z.k.length==1&&/,/.test(z.k[0][0])&&!/\d/.test(z.k[0][0]))W.push([z.g,`${z.q} מגשי מיני פשטידה נספרו כולם כמעורבים (${z.k[0][0]}). לוודא שזה נכון (${who})`]);if(z.nosz)W.push([z.g,`לא רשום גודל${z.hand?', ונרשם ביד. לבדוק גם את הכמות':''}: ${lab(i)} (${who})`]);else if(z.hand)W.push([z.g,`נרשם ביד, לבדוק את הכמות: ${lab(i)} (${who})`])})});
  return{G,oth,W,cnt,out,done}}
 const sKn=(k,must)=>k==NOF?must?'סוג לא רשום':'בלי טעם רשום':k==OPEN?'עוד לא נבחר סוג':k,sPc=(n,q)=>n=='קינוחי כוסות'?` (${q*25} יחידות)`:'',sOrd={'אישי':0,'קטן':1,'בינוני':2,'גדול':3};
 const sList=G=>Object.keys(G||{}).sort((a,b)=>(sOrd[sizeOf(a)]??4)-(sOrd[sizeOf(b)]??4)||a.localeCompare(b,'he')),sKs=P=>Object.values(P.k).sort((a,b)=>(a.t==NOF||a.t==OPEN)-(b.t==NOF||b.t==OPEN)||b.n-a.n||a.t.localeCompare(b.t,'he'));
@@ -588,7 +593,7 @@ const sDt=d=>{const L=Object.keys(d).sort(),many=L.length>1&&L.some(x=>d[x]!=1);
 function supMsg(G,ks){const NS='גודל לא רשום',end=x=>` (${x.n}) - ${sDt(x.d)}`,out=[];
  ks.filter(k=>G[k]).forEach(k=>{const N=Object.keys(G[k]).sort(sBig);
   if(k=='kish')out.push('*קישים:*\n'+N.flatMap(n=>{const z=sizeOf(n)||NS;return sKs(G[k][n]).map(x=>(x.t==NOF||x.t==OPEN?`קיש ${z}, סוג עוד לא נבחר`:/[,;(]/.test(x.t)||z==NS?`קיש ${x.t}, ${z}`:`קיש ${x.t} ${z}`)+end(x))}).join('\n'));
-  else if(k=='pash')out.push('*מיני פשטידה:*\n'+N.flatMap(n=>sKs(G[k][n]).map(x=>(x.t==NOF||x.t==OPEN?'סוג עוד לא נבחר':x.t)+(sizeOf(n)?', מגש '+sizeOf(n):'')+end(x))).join('\n'));
+  else if(k=='pash')out.push(N.flatMap(n=>sKs(G[k][n]).map(x=>`מיני פשטידה${sizeOf(n)?', מגש '+sizeOf(n):''}${x.t==NOF||x.t==OPEN?', טעמים עוד לא נבחרו':` (${x.t})`}${x.n>1?' × '+x.n:''} - ${sDt(x.d)}`)).join('\n'));
   else if(k=='cups')out.push(N.map(n=>{const P=G[k][n],K=sKs(P),z=sizeOf(n);return`*קינוחי כוסות${z?', מגש '+z:''}:* (${P.q}) - ${sDt(P.d)}`+(K.length==1&&K[0].t==NOF?'':'\n'+K.map(x=>sKn(x.t)+end(x)).join('\n'))}).join('\n'));
   else out.push(N.map(n=>{const P=G[k][n],K=sKs(P);return`*${n.replace('פלטה','פלטת').replace(` (${NS})`,', '+NS)}* (${P.q}) - ${sDt(P.d)}`+(K.length==1&&K[0].t==NOF?'':'\n'+K.map(x=>sKn(x.t)+end(x)).join('\n'))}).join('\n'))});return out.join('\n\n')}
 let sF='',sT='',sNod=false;function supSum(keep){const T=today();if(!keep){sF=T;sT=plus(T,6);sNod=false}
@@ -676,7 +681,7 @@ const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
 }
 </script>
-<script data-ver="5ee1d76db3ea">
+<script data-ver="2ad9fba99768">
 /* a page opened from the Home Screen can stay in memory for days. When it comes back into view, and every 5 minutes,
    it asks whether a newer version is on the site and reloads itself, never in the middle of a form or a dialog. */
 (()=>{const V=document.currentScript.dataset.ver;let at=0,last=Date.now(),want='';
