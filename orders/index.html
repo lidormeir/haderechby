@@ -136,7 +136,7 @@ label.l{display:block;font-size:15px;font-weight:500}label.l input,label.l texta
 .log{list-style:none;padding:0;margin:12px 0 0}.log li{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
 .pm{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:4px 20px}.pm label{display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}.pm input{width:24px;height:24px;min-height:0}
 .stf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--line);min-height:48px}
-#ring{position:fixed;inset:0;z-index:60;background:var(--red);display:grid;place-items:center;padding:16px;overflow:auto;animation:rg 1.1s infinite}@keyframes rg{50%{background:#7d150b}}@media(prefers-reduced-motion:reduce){#ring{animation:none}}#ring>div{background:var(--bg);border-radius:12px;padding:22px;width:100%;max-width:560px}#ring h2{font-size:32px;line-height:1.15;color:var(--red);margin:0 0 12px}.ro{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center;border-top:1px solid var(--line);padding:12px 0}.ro time{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}.ro b{font-size:22px;display:block;overflow-wrap:anywhere;line-height:1.2}.ro span{display:block;font-size:17px}.rn{color:var(--red);font-weight:700}.ry{color:var(--ok);font-weight:700}#ring button{width:100%;min-height:72px;font-size:24px;font-weight:700;background:var(--btn);color:var(--btnt);margin-top:14px}.rs{font-size:18px}
+#ring{position:fixed;inset:0;z-index:60;background:var(--red);display:grid;place-items:center;padding:16px;overflow:auto;animation:rg 1.1s infinite}@keyframes rg{50%{background:#7d150b}}@media(prefers-reduced-motion:reduce){#ring{animation:none}}#ring>div{background:var(--bg);border-radius:12px;padding:22px;width:100%;max-width:560px}#ring h2{font-size:32px;line-height:1.15;color:var(--red);margin:0 0 12px}.ro{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center;border-top:1px solid var(--line);padding:12px 0}.ro time{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}.ro b{font-size:22px;display:block;overflow-wrap:anywhere;line-height:1.2}.ro span{display:block;font-size:17px}.rn{color:var(--red);font-weight:700}.ry{color:var(--ok);font-weight:700}#ring button{width:100%;min-height:72px;font-size:24px;font-weight:700;background:var(--btn);color:var(--btnt);margin-top:14px}.rs{font-size:18px}.rx{background:var(--red);color:var(--bg);font-weight:700;font-size:18px;padding:12px;border-radius:6px;margin-top:12px}
 .snd{position:fixed;bottom:0;right:0;left:0;z-index:35;border-radius:0;background:var(--red);color:var(--bg);min-height:56px;font-size:18px;font-weight:700}
 #al{position:fixed;top:10px;right:10px;left:10px;z-index:30;max-width:560px;margin:auto;display:grid;gap:8px}
 #al button{background:var(--btn);color:var(--btnt);text-align:start;padding:14px 16px;font-size:18px;box-shadow:0 8px 24px #0006}
@@ -280,16 +280,25 @@ const RB=30,RL=60,ringOn=()=>(ls.get('ring')||(shared()?'1':'0'))=='1',remK=o=>o
 const minsTo=o=>{const[a,b]=key(o).split(':').map(Number),d=new Date();return a*60+b-d.getHours()*60-d.getMinutes()};
 const ringL=()=>dayList(today()).filter(o=>{if(o.date!=today()||o.x||o.hand||pend(o)||key(o)=='99:99'||(o.rem&&o.rem.k==remK(o)))return false;const m=minsTo(o);return m<=RB&&m>=-RL});
 let rHold=0,rTone=0,rTest=0;
-const trill=(at,n)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';for(let i=0;i<n;i++)o.frequency.setValueAtTime(i%2?1050:1400,at+i*.045);g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(.8,at+.01);g.gain.setValueAtTime(.8,at+n*.045-.02);g.gain.linearRampToValueAtTime(.0001,at+n*.045);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+n*.045+.02)};
-/* iPads silence web sounds in silent mode unless the page says it is playing media */
+/* The ringing is a real sound file made here, played by an audio element: iPads mute sounds made by code when they are in silent mode, and not this.
+   An iPad lets the element play only after it has played once inside a tap, so every tap plays a moment of silence until that worked. */
+const wav=f=>{const R=22050,n=f?Math.round(R*2.2):R/10|0,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>[...t].forEach((c,k)=>b.setUint8(o+k,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,R,true);b.setUint32(28,R*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
+ let ph=0;for(let k=0;k<n;k++){const t=k/R,on=f&&(t<.5||t>.65&&t<1.15),u=t<.5?t:t-.65;ph+=((u/.045|0)%2?1050:1400)/R;const e=on?Math.min(1,u/.008,(.5-u)/.02):0,v=Math.max(-1,Math.min(1,Math.sin(ph*2*Math.PI)*3+Math.sin(ph*4*Math.PI)*.8))*e*.98;b.setInt16(44+k*2,v*32767,true)}
+ let o='';const a=new Uint8Array(b.buffer);for(let k=0;k<a.length;k+=8192)o+=String.fromCharCode(...a.subarray(k,k+8192));return'data:audio/wav;base64,'+btoa(o)};
+const SIL=wav(0),RNG=wav(1),au=new Audio();au.preload='auto';au.setAttribute('playsinline','');let auOk=false,auRing=false;
 const loud=t=>{try{if(navigator.audioSession&&navigator.audioSession.type!=t)navigator.audioSession.type=t}catch(e){}};
-const ringRing=()=>{if(!ac)return;try{loud('playback');if(ac.state!='running')ac.resume();if(ac.state=='running'){const t=ac.currentTime+.03;trill(t,10);trill(t+.6,10)}}catch(e){}try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}};
-const sndOk=()=>!!ac&&ac.state=='running';
+const auPlay=ring=>{auRing=ring;loud('playback');au.loop=ring;if(au.dataset.k!=(ring?'r':'s')){au.src=ring?RNG:SIL;au.dataset.k=ring?'r':'s'}try{au.currentTime=0}catch(e){}const p=au.play();return p?p.then(()=>{auOk=true},e=>{if(e&&e.name=='NotAllowedError')auOk=false}):Promise.resolve()};
+const auStop=()=>{auRing=false;au.pause();loud('auto')};
+/* runs inside the tap itself */
+const tapSnd=()=>{if(rTone){if(au.paused)auPlay(true).then(ringDraw)}else if(!auOk&&ringOn())auPlay(false).then(ringDraw)};
+['touchend','pointerup','click','keydown'].forEach(k=>document.addEventListener(k,()=>{try{ac&&ac.state!='running'&&ac.resume()}catch(e){}tapSnd()},true));
+const ringRing=()=>{if(au.paused||!auRing)auPlay(true).then(()=>{if(!rTone)auStop()});try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}};
+const sndOk=()=>auOk;
 let wake=null;const awake=async()=>{if(!ringOn()||!shared()||document.hidden||wake||!navigator.wakeLock)return;try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}catch(e){wake=null}};
-const ringDraw=()=>{const L=ringOn()&&ready?ringL():[],on=rTest||L.length&&Date.now()>rHold,h=!on?'':rTest?`<h2>בדיקת צלצול</h2><p class="rs">ככה זה יישמע חצי שעה לפני כל הזמנה.</p><button data-ring="end">עצירה</button>`:
+const ringDraw=()=>{const L=ringOn()&&ready?ringL():[],on=rTest||L.length&&Date.now()>rHold;let h=!on?'':rTest?`<h2>בדיקת צלצול</h2><p class="rs">ככה זה יישמע חצי שעה לפני כל הזמנה. לא שומעים? להגביר את הווליום באייפד עכשיו, בזמן הצלצול.</p><button data-ring="end">עצירה</button>`:
  `<h2>${L.length>1?L.length+' הזמנות מתקרבות!':L[0].type=='delivery'?'משלוח יוצא בקרוב!':'לקוח מגיע בקרוב!'}</h2>${L.map(o=>{const m=minsTo(o),n=items(o).filter(([,i])=>!i.done).length;return`<div class="ro"><time>${E(key(o))}</time><div><b>${E(o.name)}</b><span>${o.type=='delivery'?'משלוח':'איסוף'}, ${m>0?'עוד '+m+' דק׳':m?'השעה עברה':'עכשיו'}</span><span class="${n?'rn':'ry'}">${n?(n==1?'פריט אחד עוד לא מוכן':n+' פריטים עוד לא מוכנים'):'הכול מוכן'}</span></div></div>`}).join('')}<button data-ring="ok">ראינו, מטפלים בזה</button>`;
- const e=$('ring');if(e.dataset.h!=h){e.dataset.h=h;e.innerHTML=h?`<div>${h}</div>`:''}e.hidden=!h;
- if(h&&!rTone){ringRing();rTone=setInterval(ringRing,2200)}else if(!h&&rTone){clearInterval(rTone);rTone=0;loud('auto')}
+ if(h&&!sndOk())h=h.replace('<button','<p class="rx">אין צליל. לגעת במסך כדי להפעיל אותו</p><button');const e=$('ring');if(e.dataset.h!=h){e.dataset.h=h;e.innerHTML=h?`<div>${h}</div>`:''}e.hidden=!h;
+ if(h&&!rTone){rTone=setInterval(ringRing,2200);ringRing()}else if(!h&&rTone){clearInterval(rTone);rTone=0;auStop()}
  $('snd').hidden=!!h||!ringOn()||sndOk();awake()};
 $('ring').addEventListener('click',e=>{const b=e.target.closest('[data-ring]');if(!b)return;if(b.dataset.ring=='end'){rTest=0;return ringDraw()}
  /* quiet while a name is chosen; without a confirmation it rings again after half a minute */
@@ -594,7 +603,7 @@ const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
 }
 </script>
-<script data-ver="391651dd2e9b">
+<script data-ver="07081c1e8a75">
 /* a page opened from the Home Screen can stay in memory for days. When it comes back into view, and every 5 minutes,
    it asks whether a newer version is on the site and reloads itself, never in the middle of a form or a dialog. */
 (()=>{const V=document.currentScript.dataset.ver;let at=0,last=Date.now(),want='';
