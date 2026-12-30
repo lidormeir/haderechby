@@ -129,16 +129,22 @@ addEventListener('hashchange',()=>{view();scrollTo(0,0)});
 await Promise.all([mU.authStateReady(),dU.authStateReady()]);
 if(mU.currentUser&&mU.currentUser.email)manager(mU.currentUser);else if(dU.currentUser)worker(dU.currentUser);else login();
 </script>
-<script data-ver="3ca8e11808e5">
-/* a page opened from the Home Screen can stay in memory for days. When it comes back into view, and every 5 minutes,
+<script data-ver="35ca31514d61">
+/* a page opened from the Home Screen can stay in memory for days. or be opened from an old saved copy. When it opens, when it comes back into view, and every 5 minutes,
    it asks whether a newer version is on the site and reloads itself, never in the middle of a form or a dialog. */
-(()=>{const V=document.currentScript.dataset.ver;let at=0,last=Date.now(),want='';
+(()=>{const V=document.currentScript.dataset.ver;let at=0,last=Date.now(),want='';const T0=Date.now();
+/* an address with ?v= can't come from an old saved copy; a link such as ?sum=1 that was only just opened is kept */
+const open=v=>{const n=(performance.getEntriesByType('navigation')[0]||{}).name,p=new URLSearchParams(Date.now()-T0<15000&&n?new URL(n).search:'');p.set('v',v);location.replace(location.pathname+'?'+p)};
+{const p=new URLSearchParams(location.search);if(p.has('v')){p.delete('v');history.replaceState(null,'',location.pathname+(p+''?'?'+p:'')+location.hash)}}
+
 const busy=()=>[...document.querySelectorAll('input:not([type=checkbox])')].some(i=>i.value)||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
-const go=quiet=>{if(!want||busy())return;if(quiet&&window.__keepOpen&&__keepOpen()){if(!document.getElementById('newv')){const b=document.createElement('button');b.id='newv';b.textContent='יש גרסה חדשה. לגעת כאן לעדכון';b.style.cssText='position:fixed;bottom:0;right:0;left:0;z-index:36;border:0;border-radius:0;background:#f3cf6d;color:#171412;min-height:56px;font:700 18px Rubik,Arial,sans-serif';b.onclick=()=>{b.remove();go()};document.body.append(b)}return}if(quiet&&Date.now()-last<60000)return;try{if(sessionStorage.getItem('ver')==want)return;sessionStorage.setItem('ver',want)}catch(e){return}location.reload()};
+const go=quiet=>{if(!want||busy())return;if(quiet&&window.__keepOpen&&__keepOpen()){if(!document.getElementById('newv')){const b=document.createElement('button');b.id='newv';b.textContent='יש גרסה חדשה. לגעת כאן לעדכון';b.style.cssText='position:fixed;bottom:0;right:0;left:0;z-index:36;border:0;border-radius:0;background:#f3cf6d;color:#171412;min-height:56px;font:700 18px Rubik,Arial,sans-serif';b.onclick=()=>{b.remove();go()};document.body.append(b)}return}if(quiet&&Date.now()-last<60000)return;try{const[v,t]=(sessionStorage.getItem('ver')||'').split(' ');if(v==want&&Date.now()-(+t||0)<120000)return;sessionStorage.setItem('ver',want+' '+Date.now())}catch(e){return}open(want+Date.now().toString(36))};
 const look=async quiet=>{if(document.hidden)return;if(want)return go(quiet);if(Date.now()-at<20000)return;at=Date.now();
  try{const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;const m=(await r.text()).match(/data-ver="([0-9a-f]{12})"/);if(m&&m[1]!=V){want=m[1];go(quiet)}}catch(e){}};
 ['pointerdown','keydown'].forEach(k=>addEventListener(k,()=>last=Date.now(),true));
-document.addEventListener('visibilitychange',()=>look());addEventListener('pageshow',e=>{if(e.persisted)look()});setInterval(()=>look(true),300000)})();
+document.addEventListener('visibilitychange',()=>look());addEventListener('pageshow',e=>{if(e.persisted)look()});setInterval(()=>look(true),300000);look();
+/* a page opened from an icon has no refresh button of the browser */
+const rb=document.createElement('button');rb.id='refr';rb.type='button';rb.textContent='רענון לגרסה האחרונה';rb.style.cssText='display:block;margin:28px auto 100px;min-height:44px;padding:0 16px;border:0;background:none;color:inherit;font:16px Rubik,Arial,sans-serif;text-decoration:underline;cursor:pointer';rb.onclick=()=>open(Date.now().toString(36));document.body.append(rb)})();
 </script>
 </body>
 </html>
