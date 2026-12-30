@@ -555,17 +555,17 @@ $('scanf').addEventListener('change',async e=>{const fs=[...e.target.files];e.ta
 /* ---------- supplier summary (managers): how many quiches, dessert cups and so on are ordered between two dates, and which kinds.
    The same product has different names: the catalog says "קיש בינוני" with the kind in the note, the site's slips say "פשטידת בטטה - בינוני" with no catalog
    number, and workers type freely. So items are recognised by the words, never by the number, and whatever is not recognised is listed as not counted. ---------- */
-const SG={kish:['קישים',1],pash:['מיני פשטידות',1],cups:['כוסות קינוחים',1],fruit:['פלטות פירות',1],puff:['פחזניות ממולאות',1],dess:['פלטות קינוחים',0]},FEM={'קטן':'קטנה','גדול':'גדולה','בינוני':'בינונית','אישי':'אישית'};
+const SG={kish:['קישים',1],pash:['מיני פשטידות',1],cups:['כוסות קינוחים',1],fruit:['פלטות פירות',1],puff:['פחזניות ממולאות',1],gan:['עוגות גן',1],dess:['פלטות קינוחים',0]},FEM={'קטן':'קטנה','גדול':'גדולה','בינוני':'בינונית','אישי':'אישית'};
 const sizeOf=t=>/קטנ|קטן/.test(t)?'קטן':/בינונ/.test(t)?'בינוני':/גדול/.test(t)?'גדול':/אישי/.test(t)?'אישי':'',SIZEW=/(^|[\s\-–,:])(גודל|קטנ(ה|ות|ים)|קטן|בינוני(ת|ות|ים)?|גדול(ה|ות|ים)?|אישי(ת|ות|ים)?)(?=$|[\s\-–,:])/g;
 const KW=/(^|[^א-ת])ה?קיש(ים)?(?![א-ת])/,NOF='',OPEN='?';
 function sItem(i){let t=String(i.text||'').trim(),q=+i.q||0,note=i.q?String(i.note||''):'',hand=!i.pid&&!i.c,m;
  if(!q){if(m=t.match(/^(\d+(?:\.\d+)?)\s*[×xX*]\s*/)){q=+m[1];t=t.slice(m[0].length)}else if(hand&&(m=t.match(/^(\d+)\s+(?!יח|פרוס|חצא|ק["״]ג)/))){q=+m[1];t=t.slice(m[0].length)}else q=1;if(m=t.match(/\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/)){note=m[1];t=t.slice(0,m.index)}else if(m=t.match(/\s*\(([^)]*)$/)){note=m[1];t=t.slice(0,m.index)}}
- const cup=/כוס/.test(t)&&/קינוח|מוס|טעמ|טירמיסו|מלבי|שוקולד|פנקוטה|קרם|לוטוס|פטל/.test(t),ki=KW.test(t)||/פשטיד/.test(t),g=ki?/מיני/.test(t)?'pash':'kish':cup?'cups':/פחזני/.test(t)&&!/קינוח/.test(t)?'puff':/קינוח/.test(t)?'dess':/פירות/.test(t)&&!/יבש|עוגת|עוגה|טארט|סלט|פירות יער/.test(t)?'fruit':'';
+ const cup=/כוס/.test(t)&&/קינוח|מוס|טעמ|טירמיסו|מלבי|שוקולד|פנקוטה|קרם|לוטוס|פטל/.test(t),ki=KW.test(t)||/פשטיד/.test(t),g=ki?/מיני/.test(t)?'pash':'kish':cup?'cups':/עוג(ת|ות|ה)\s+[לה]?גן(?![א-ת])/.test(t)?'gan':/פחזני/.test(t)&&!/קינוח/.test(t)?'puff':/קינוח/.test(t)?'dess':/פירות/.test(t)&&!/יבש|עוגת|עוגה|טארט|סלט|פירות יער/.test(t)?'fruit':'';
  if(!g)return{g:'',q,name:t};
  const cat0=i.pid&&(bySku(1054)||{}).id==i.pid?'גדול':'',sz=sizeOf(t)||cat0||(/גודל/.test(note)?sizeOf(note):'');
- const name=g=='puff'?'פחזניות ממולאות'+(sz?', מגש '+sz:''):g=='kish'?'קיש '+(sz||'(גודל לא רשום)'):g=='pash'?'מגש מיני פשטידות'+(sz?' '+sz:''):g=='cups'?'קינוחי כוסות'+(sz?', מגש '+sz:''):(g=='fruit'?'פלטה פירות':'פלטה קינוחים')+' '+(sz?FEM[sz]:'(גודל לא רשום)');
+ const name=g=='gan'?'עוגת גן'+(sz?' '+FEM[sz]:''):g=='puff'?'פחזניות ממולאות'+(sz?', מגש '+sz:''):g=='kish'?'קיש '+(sz||'(גודל לא רשום)'):g=='pash'?'מגש מיני פשטידות'+(sz?' '+sz:''):g=='cups'?'קינוחי כוסות'+(sz?', מגש '+sz:''):(g=='fruit'?'פלטה פירות':'פלטה קינוחים')+' '+(sz?FEM[sz]:'(גודל לא רשום)');
  const own=t.replace(SIZEW,'$1').replace(SIZEW,'$1').replace(g=='kish'||g=='pash'?/פשטיד(ת|ה|ות)|קישים|קיש|מיני/g:g=='cups'?/קינוח(ים|י)?|ב?כוסות|ב?כוס/g:/קינוח(ים|י)?|פירות|חתוכים|העונה/g,' ').replace(/(^|\s)(מגשי?|פלט(ה|ת|ות)|בטעמים|טעמים|סוגים)(?=\s|$)/g,' ').replace(/[\-–:,]+/g,' ').replace(/\s+/g,' ').trim();
- return{g,q,name,hand,nosz:!sz&&g!='puff'&&g!='pash'&&g!='cups',k:g=='puff'?[[NOF,q]]:sKinds(q,own,note,g=='pash'),ask:g=='puff'&&/ללא|בלי|אלרג|טבעוני|גלוטן/.test(note)?note:'',must:g=='kish'||g=='pash'}}
+ return{g,q,name,hand,nosz:!sz&&g!='gan'&&g!='puff'&&g!='pash'&&g!='cups',k:g=='puff'||g=='gan'?[[NOF,q]]:sKinds(q,own,note,g=='pash'),ask:g=='gan'?(note||t.replace(SIZEW,'$1').replace(/עוג(ת|ות|ה)\s+[לה]?גן|[\-–:,\s]/g,'')):g=='puff'&&/ללא|בלי|אלרג|טבעוני|גלוטן/.test(note)?note:'',must:g=='kish'||g=='pash'}}
 /* the kinds inside one line, as [kind, how many]. A note that can't be divided surely stays whole. */
 /* a tray of mini pashtida can hold several kinds: the mix is one kind of tray, written in one fixed order however the worker wrote it */
 function sMix(t){const F=[...new Set([...kinds('qui'),'גבינות','גבינה','תרד','תירס','קישואים','זוקיני','כרובית','פטה','בולגרית','חצילים','עגבניות','זיתים','פלפלים','מגוון'])].sort((a,b)=>b.length-a.length),out=[];
@@ -597,7 +597,7 @@ function supMsg(G,ks){const NS='גודל לא רשום',end=x=>` (${x.n}) - ${sD
   else if(k=='cups')out.push(N.map(n=>{const P=G[k][n],K=sKs(P),z=sizeOf(n);return`*קינוחי כוסות${z?', מגש '+z:''}:* (${P.q}) - ${sDt(P.d)}`+(K.length==1&&K[0].t==NOF?'':'\n'+K.map(x=>sKn(x.t)+end(x)).join('\n'))}).join('\n'));
   else out.push(N.map(n=>{const P=G[k][n],K=sKs(P);return`*${n.replace('פלטה','פלטת').replace(` (${NS})`,', '+NS)}* (${P.q}) - ${sDt(P.d)}`+(K.length==1&&K[0].t==NOF?'':'\n'+K.map(x=>sKn(x.t)+end(x)).join('\n'))}).join('\n'))});return out.join('\n\n')}
 let sF='',sT='',sNod=false;function supSum(keep){const T=today();if(!keep){sF=T;sT=plus(T,6);sNod=false}
- const on=new Set((ls.get('sumg2')||Object.keys(SG).filter(k=>SG[k][1]).join(' ')).split(' ')),old=sF<floor,D0=supData(sF,sT,sNod),ok=sF<=sT,ks=Object.keys(SG).filter(k=>on.has(k)),W=D0.W.filter(w=>on.has(w[0])),sat=plus(T,6-D(T).getDay());
+ const old2=ls.get('sumg2'),offs=(ls.get('sumoff')??(old2?Object.keys(SG).filter(k=>k!='gan'&&!old2.split(' ').includes(k)).join(' '):'dess')).split(' '),on=new Set(Object.keys(SG).filter(k=>!offs.includes(k))),old=sF<floor,D0=supData(sF,sT,sNod),ok=sF<=sT,ks=Object.keys(SG).filter(k=>on.has(k)),W=D0.W.filter(w=>on.has(w[0])),sat=plus(T,6-D(T).getDay());
  const must=k=>k=='kish'||k=='pash',msg=supMsg(D0.G,ks),any=ks.some(k=>D0.G[k]),O=Object.entries(D0.oth).concat(Object.keys(SG).filter(k=>!on.has(k)&&D0.G[k]).flatMap(k=>sList(D0.G[k]).map(n=>[n,D0.G[k][n].q]))).sort((a,b)=>a[0].localeCompare(b[0],'he'));
  const y=keep?$('dbox').scrollTop:0,op=keep?[...$('dbox').querySelectorAll('details[open]')].map(d=>d.dataset.k):[];
  dlg(`<h2>סיכום לספק</h2><div class="sug" style="margin-bottom:12px">${[[T,'היום'],[plus(T,1),'עד מחר'],[sat,'עד שבת'],[plus(T,6),'שבוע'],[plus(T,13),'שבועיים']].map(([v,t])=>`<button data-x="sto" data-v="${v}" aria-pressed="${sF==T&&sT==v}" style="${sF==T&&sT==v?'background:var(--btn);color:var(--btnt)':''}">${t}</button>`).join('')}</div><div class="sr2"><label>מתאריך<input type="date" id="s-f" value="${sF}"></label><label>עד תאריך, כולל<input type="date" id="s-t" value="${sT}"></label></div>
@@ -609,7 +609,7 @@ let sF='',sT='',sNod=false;function supSum(keep){const T=today();if(!keep){sF=T;
  +(any?`<a class="wal" style="width:100%;margin-top:14px" href="https://wa.me/?text=${E(encodeURIComponent(msg))}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="s" data-x="scopy" style="width:100%;margin-top:8px">העתקת הסיכום</button><details data-k="msg" class="so"><summary>הצגת ההודעה</summary><pre style="white-space:pre-wrap;font:inherit">${E(msg)}</pre></details>`:''))+'<div class="st"><button data-x="no">סגירה</button></div>',true);
  $('dbox').querySelectorAll('details').forEach(d=>{if(op.includes(d.dataset.k))d.open=true});$('dbox').scrollTop=y;
  $('s-f').onchange=e=>{if(e.target.value){sF=e.target.value;supSum(true)}};$('s-t').onchange=e=>{if(e.target.value){sT=e.target.value;supSum(true)}};if($('s-nd'))$('s-nd').onchange=e=>{sNod=e.target.checked;supSum(true)};
- acts={sto:b=>{sF=T;sT=b.dataset.v;supSum(true)},sg:b=>{const k=b.dataset.v;on.has(k)?on.delete(k):on.add(k);ls.set('sumg2',[...on].join(' ')||'-');supSum(true)},scopy:()=>navigator.clipboard.writeText(msg).then(()=>toast('הסיכום הועתק')).catch(()=>toast('ההעתקה לא הצליחה. אפשר לסמן את הטקסט בהצגת ההודעה.'))}}
+ acts={sto:b=>{sF=T;sT=b.dataset.v;supSum(true)},sg:b=>{const k=b.dataset.v;on.has(k)?on.delete(k):on.add(k);ls.set('sumoff',Object.keys(SG).filter(k=>!on.has(k)).join(' ')||'-');supSum(true)},scopy:()=>navigator.clipboard.writeText(msg).then(()=>toast('הסיכום הועתק')).catch(()=>toast('ההעתקה לא הצליחה. אפשר לסמן את הטקסט בהצגת ההודעה.'))}}
 if(new URLSearchParams(location.search).get('sum')){history.replaceState(null,'',location.pathname);let n=0;const t=setInterval(()=>{if(++n>60){clearInterval(t);return toast('ההזמנות לא נטענו, לנסות שוב')}if(!ready||!staffReady||!live().length||!window.BK||!BK.boss||!$('dlg').hidden||F)return;clearInterval(t);supSum()},300)}
 /* "העברה להזמנות" in the quotes system opens the board with ?q=<quote id> */
 {const id=new URLSearchParams(location.search).get('q');if(id){history.replaceState(null,'',location.pathname);let n=0;const t=setInterval(async()=>{if(++n>60){clearInterval(t);return toast('ההצעה לא נטענה, לנסות שוב')}if(!ready||!staffReady||!live().length||!window.BK||!BK.quote||!$('dlg').hidden||F)return;clearInterval(t);try{const q=await BK.quote(id);if(!q||q.deletedAt)throw 0;review([fromSlip(fromQuotes(q))])}catch(e){console.error(e);toast('ההצעה לא נמצאה')}},500)}}
@@ -681,7 +681,7 @@ const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
 }
 </script>
-<script data-ver="23dc4480a2ce">
+<script data-ver="76ef0afc3b1f">
 /* a page opened from the Home Screen can stay in memory for days. When it comes back into view, and every 5 minutes,
    it asks whether a newer version is on the site and reloads itself, never in the middle of a form or a dialog. */
 (()=>{const V=document.currentScript.dataset.ver;let at=0,last=Date.now(),want='';
