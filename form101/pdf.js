@@ -1,6 +1,6 @@
 /* מצייר את הסימונים על קובץ ה-PDF הרשמי. L = pdf-lib, K = fontkit. sign: תמונת PNG של החתימה, או ריק לחתימה בעט. */
 (function (root) {
-  async function make({ L, K, tpl, font, marks, sign, spot }) {
+  async function make({ L, K, tpl, font, marks, sign, spot, extra }) {
     const doc = await L.PDFDocument.load(tpl); doc.registerFontkit(K);
     const f = await doc.embedFont(font, { subset: false }), pages = doc.getPages(), ink = L.rgb(.05, .12, .45), H = 841.89;
     /* עברית מימין לשמאל, מספרים ולועזית משמאל לימין: כל קטע מצויר לבד, מימין */
@@ -20,6 +20,13 @@
       const im = await doc.embedPng(sign), w = spot.x1 - spot.x0, h = spot.y1 - spot.y0, k = Math.min(w / im.width, h / im.height);
       pages[spot.p - 1].drawImage(im, { x: spot.x0 + (w - im.width * k) / 2, y: H - spot.y1, width: im.width * k, height: im.height * k });
     }
+    /* הצילומים והאישורים, אחרי שני עמודי הטופס: כל תמונה בעמוד A4 משלה עם כותרת, PDF נכנס כמו שהוא */
+    for (const x of extra || []) try {
+      if (x.type === 'application/pdf') { const o = await L.PDFDocument.load(x.data); (await doc.copyPages(o, o.getPageIndices())).forEach(p => doc.addPage(p)); continue; }
+      const im = await doc.embedJpg(x.data), pg = doc.addPage([595.275, H]), k = Math.min(535 / im.width, 750 / im.height, 1.5), w = im.width * k, h = im.height * k;
+      let tx = 565; for (const r of runs(x.name)) { tx -= f.widthOfTextAtSize(r, 13); pg.drawText(r, { x: tx, y: H - 38, size: 13, font: f }); }
+      pg.drawImage(im, { x: (595.275 - w) / 2, y: H - 55 - h, width: w, height: h });
+    } catch (e) { console.error(e); throw { bad: x.name }; }
     doc.setTitle('טופס 101');
     return doc.save();
   }

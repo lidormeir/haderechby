@@ -19,9 +19,9 @@ button[aria-pressed=true]{background:var(--btn);color:var(--btnt);border-color:v
 </style>
 </head>
 <body><main><a class="b" href="../">חזרה לדף הבית</a><h1 id="ty">טופס 101</h1><p class="m">רק המנהלים, לידור ונווה, רואים את המסך הזה. כדי לפתוח לעובד את הטופס שוב, לסמן "חסר".</p><div id="x"><p class="m">טוען…</p></div><p class="e" id="er" role="alert"></p></main>
-<script src="config.js"></script>
+<script src="config.js?v=5"></script>
 <script type="module">
-import * as NET from './net.js';
+import * as NET from './net.js?v=5';
 const $ = i => document.getElementById(i), E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FG = F101CFG.finger === true, Y = F101CFG.year, LINK = 'https://lidormeir.github.io/haderechby/', wa = t => 'https://wa.me/?text=' + encodeURIComponent(t), day = t => new Date(t).toLocaleDateString('he-IL');
 const ALL = `היי לכולם,\nמתחילה שנת מס חדשה, וכל עובד צריך למלא טופס 101 לשנת ${Y}, גם מי שמילא בשנה שעברה. לפי הטופס מחשבים את המס במשכורת, אז חשוב למלא הכול.\n\n1. נכנסים לדף הבית שלנו: ${LINK}\n2. לוחצים "טופס 101" וממלאים. כדאי להכין תעודת זהות וספח לצילום.${FG ? '\n3. בסוף חותמים עם האצבע ושולחים.' : '\n3. כשתגיעו למשמרת, חותמים אצלי בעט על הטופס המודפס.'}\n\nבבקשה לא לשלוח תעודות בוואטסאפ, רק דרך הטופס.\nיש שאלה? דברו איתי.\nתודה, לידור`;
@@ -33,7 +33,7 @@ function draw() {
   const c = { miss: 0, sign: 0, done: 0 }; L.forEach(w => c[st(w)]++);
   $('x').innerHTML = `<p id="sum">הוגשו ${c.done} מתוך ${L.length}<small>${c.miss} חסרים, ${c.sign} ${FG ? 'הגיעו ומחכים לבדיקה' : 'מחכים לחתימה בעט'}</small></p><a class="b p" href="${E(wa(ALL))}" target="_blank" rel="noopener">הודעה לכל העובדים</a><a class="b" href="${E(folder)}" target="_blank" rel="noopener">התיקייה בדרייב</a>` +
     [...L].sort((a, b) => ['miss', 'sign', 'done'].indexOf(st(a)) - ['miss', 'sign', 'done'].indexOf(st(b))).map(w => { const s = st(w), m = M[w.id] || {};
-      return `<div class="u"><b>${E(w.name)}</b><small>${m.t ? 'נשלח ב-' + day(m.t) : 'עוד לא נשלח'}${m.miss ? `. חסרים ${m.miss} אישורים, הפירוט בתיקייה` : ''}</small><div class="g">${[['miss', 'חסר'], ['sign', FG ? 'הגיע' : 'מחכה לחתימה'], ['done', 'הוגש']].map(([v, t]) => `<button class="${v === 'miss' ? 'no' : ''}" data-u="${E(w.id)}" data-s="${v}" aria-pressed="${s === v}">${t}</button>`).join('')}</div>${s === 'miss' ? `<a class="b" href="${E(wa(ONE(w.name)))}" target="_blank" rel="noopener">תזכורת בוואטסאפ</a>` : m.url ? `<a class="b" href="${E(m.url)}" target="_blank" rel="noopener">פתיחת הטופס והצילומים</a>` : ''}</div>`; }).join('');
+      return `<div class="u"><b>${E(w.name)}</b><small>${m.t ? 'נשלח ב-' + day(m.t) : 'עוד לא נשלח'}${m.miss ? `. חסרים ${m.miss} אישורים, הפירוט בתיקייה` : ''}</small><div class="g">${[['miss', 'חסר'], ['sign', FG ? 'הגיע' : 'מחכה לחתימה'], ['done', 'הוגש']].map(([v, t]) => `<button class="${v === 'miss' ? 'no' : ''}" data-u="${E(w.id)}" data-s="${v}" aria-pressed="${s === v}">${t}</button>`).join('')}</div>${s === 'miss' ? `<a class="b" href="${E(wa(ONE(w.name)))}" target="_blank" rel="noopener">תזכורת בוואטסאפ</a>` : m.url ? `<a class="b" href="${E(m.url)}" target="_blank" rel="noopener">פתיחת התיקייה של העובד</a>` : ''}</div>`; }).join('');
 }
 $('x').onclick = async e => { const b = e.target.closest('[data-u]'); if (!b) return; $('er').textContent = ''; document.querySelectorAll('.g button').forEach(x => x.disabled = true); try { M = (await NET.call(me, { a: 'mark', uid: b.dataset.u, s: b.dataset.s })).marks; } catch (x) { console.error(x); $('er').textContent = 'הסימון לא נשמר, לנסות שוב.'; } const y = scrollY; draw(); scrollTo(0, y); };
 try {

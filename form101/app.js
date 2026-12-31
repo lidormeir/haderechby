@@ -1,5 +1,5 @@
 /* השאלות לעובד, שלב אחרי שלב. כל שאלה מתאימה למשבצת בטופס הרשמי (fill.js). */
-import * as NET from './net.js';
+import * as NET from './net.js?v=5';
 {
 const FG = F101CFG.finger === true, F = F101, Y = F.YEAR, $ = i => document.getElementById(i), app = $('app');
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -167,13 +167,13 @@ async function send() {
   try {
     say('מכין את הטופס…'); if (!window.PDFLib) await lib('lib/pdf-lib.min.js'); if (!window.fontkit) await lib('lib/fontkit.umd.min.js');
     const [tpl, font] = await Promise.all([bin('f101.pdf'), bin('font.ttf')]), r = F.derive(d), nm = d.first + ' ' + d.last;
-    const pdf = await F101PDF.make({ L: PDFLib, K: fontkit, tpl, font, marks: F.marks(FG ? { ...d, signDate: TODAY } : d), sign: FG ? signPng() : null, spot: F.SIGN });
+    const extra = []; for (const x of r.docs) if (shots[x]) extra.push(await pack(shots[x], x));
+    const pdf = await F101PDF.make({ L: PDFLib, K: fontkit, tpl, font, marks: F.marks(FG ? { ...d, signDate: TODAY } : d), sign: FG ? signPng() : null, spot: F.SIGN, extra });
     const files = [{ name: 'טופס 101 ' + F.YEAR + ' - ' + nm, type: 'application/pdf', data: await b64(new Blob([pdf])) }];
-    for (const x of r.docs) if (shots[x]) files.push(await pack(shots[x], x + ' - ' + nm));
     const miss = r.docs.filter(x => !shots[x]);
     say('שולח, לא לסגור את הדף…'); await NET.call(me, { a: 'send', files, miss: miss.length, notes: [...miss.map(x => 'חסר: ' + x), ...r.notes] });
     mark(me.uid); d = fresh(); shots = {}; strokes = []; step = STEPS.length; draw(1);
-  } catch (e) { console.error(e); $('er').textContent = e.bad ? `לא הצלחנו לקרוא את התמונה "${e.bad}". לחזור ולצלם מחדש.` : NET.why(e); b.disabled = $('bk').disabled = false; say('לנסות שוב'); }
+  } catch (e) { console.error(e); $('er').textContent = e.bad ? `לא הצלחנו לקרוא את הקובץ "${e.bad}". לחזור ולצלם מחדש.` : NET.why(e); b.disabled = $('bk').disabled = false; say('לנסות שוב'); }
   sending = false;
 }
 app.addEventListener('input', e => { const k = e.target.dataset.t; if (k) set(k, e.target.value); });
