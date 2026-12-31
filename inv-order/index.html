@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>הזמנה לבליסימו · הדרך ללחם</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f2ea;font-family:Heebo,system-ui,sans-serif;color:#1a1410}
+button{font-family:inherit}
+.w{max-width:640px;margin:0 auto;padding:14px 12px 120px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;align-items:center;gap:10px}
+.top a{color:#5d5046;text-decoration:none;font-size:15px}
+.hero{background:#1a1410;color:#f6f2ea;border-radius:18px;padding:18px 22px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+.hero .k{font-size:14px;opacity:.8}.hero .d{font-size:30px;font-weight:700;line-height:1.1;white-space:nowrap}
+.hero .r{flex:1 1 200px;text-align:end;font-size:15px;line-height:1.5}
+.note{background:#fbe9c9;border-radius:12px;padding:10px 14px;font-size:15px}
+.msg{background:#fff;border:1px solid #e7dfd2;border-radius:16px;padding:28px 18px;text-align:center;font-size:17px;line-height:1.6}
+.list{background:#fff;border:1px solid #e7dfd2;border-radius:16px;overflow:hidden}
+.it{padding:12px 14px;border-top:1px solid #efe6d6;display:flex;flex-direction:column;gap:8px}
+.it:first-child{border-top:0}.it.on{background:#fbf3e2}
+.row1{display:flex;align-items:center;gap:10px}
+.nm{flex:1;min-width:0;font-size:17px;font-weight:700}
+.st{display:flex;align-items:center;gap:6px;direction:ltr}
+.st button{width:44px;height:44px;border-radius:12px;border:0;font-size:24px;cursor:pointer}
+.st .m{background:#f4e6c8;color:#1a1410}.st .p{background:#8a5a0e;color:#fff}
+.q{min-width:34px;text-align:center;font-size:23px;font-weight:500;color:#7a6c5f}.on .q{font-weight:700;color:#7a4e0b}
+.ch{display:flex;flex-wrap:wrap;gap:6px}
+.ch div{background:#f6f2ea;border-radius:10px;padding:4px 10px;font-size:14px}.ch span{color:#5d5046}
+.none{font-size:14px;color:#7a6c5f}
+.bar{position:fixed;inset:auto 0 0 0;background:#fffdf8;border-top:1px solid #e7dfd2;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+.bar>div{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.tot{display:flex;flex-direction:column;font-size:13px;color:#5d5046}.tot b{font-size:22px;color:#1a1410}
+.go{margin-inline-start:auto;height:54px;padding:0 22px;border-radius:14px;background:#1f9d57;color:#fff;font-size:17px;font-weight:700;display:flex;align-items:center;text-decoration:none;border:0;cursor:pointer}
+.go.off{background:#b8b0a4;pointer-events:none}
+.cp{height:54px;padding:0 16px;border-radius:14px;border:1.5px solid #cdbfae;background:#fff;font-size:15px;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="w" id="root"><div class="msg">טוען...</div></div>
+<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import{getAuth,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import{getFirestore,doc,getDoc,onSnapshot}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+/* same project and same manager sign-in as the home page. What may be read is decided by firestore.rules. */
+const CFG={apiKey:'AIzaSyCFQrZsKCY3KVvvkb3I4NaeejiySP4cakI',authDomain:'haderech-by1994.firebaseapp.com',projectId:'haderech-by1994',appId:'1:388918325963:web:bb1c8e4c681add545ea14e'};
+const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id),root=$('root');
+const home=()=>location.replace('../');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ORDER=['אמבטיה','חדר הקפאה','חדר קירור'];
+const say=h=>{root.innerHTML='<div class="msg">'+h+'</div>'};
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'});
+let data=null,q={};
+const key=()=>'invord:'+(data&&data.date);
+const load=()=>{try{q=JSON.parse(localStorage.getItem(key()))||{}}catch(e){q={}}};
+const save=()=>{try{localStorage.setItem(key(),JSON.stringify(q))}catch(e){}};
+const text=()=>{const ls=data.items.filter(i=>q[i.id]>0).map(i=>'📦 '+i.n+': *'+q[i.id]+'*');return'היי יוסי, בוקר טוב 💛🖤\n\n*הזמנה ליום '+data.deliveryDay+'*\n\n'+(ls.length?ls.join('\n'):'אין הזמנה')+'\n\nתודה רבה 🙏'};
+function draw(){
+  if(!data)return say('עוד לא התקבל מלאי מהעובד.<br>ברגע שהוא יסיים למלא, הטבלה תתמלא כאן לבד.');
+  const stale=data.date!==today();
+  const total=data.items.reduce((a,i)=>a+(q[i.id]||0),0);
+  root.innerHTML='<div class="top"><a href="../">← חזרה</a></div>'
+   +'<div class="hero"><div><div class="k">הזמנה לבליסימו</div><div class="d">ליום '+esc(data.deliveryDay)+'</div></div><div class="r"><div style="font-weight:600">מלאי של יום '+esc(data.dayName)+' בבוקר, '+esc(data.dateStr)+'</div><div style="opacity:.8">סניף '+esc(data.branch)+'</div></div></div>'
+   +(stale?'<div class="note">שים לב: זה המלאי האחרון שהתקבל, מתאריך '+esc(data.date.split('-').reverse().join('.'))+'. העובד עוד לא שלח מלאי להיום.</div>':'')
+   +'<div class="list">'+data.items.map(i=>{
+      const rows=(i.rows||[]).slice().sort((a,b)=>ORDER.indexOf(a.l)-ORDER.indexOf(b.l)),n=q[i.id]||0;
+      return'<div class="it'+(n>0?' on':'')+'"><div class="row1"><div class="nm">'+esc(i.n)+'</div><div class="st"><button class="m" data-i="'+esc(i.id)+'" data-d="-1" aria-label="פחות">−</button><span class="q">'+n+'</span><button class="p" data-i="'+esc(i.id)+'" data-d="1" aria-label="יותר">+</button></div></div>'
+       +'<div class="ch">'+(rows.length?rows.map(r=>'<div><span>'+esc(r.l)+':</span> '+esc(r.t)+'</div>').join(''):'<span class="none">לא דווח מלאי</span>')+'</div></div>'}).join('')+'</div>'
+   +'<div class="bar"><div><div class="tot">סה״כ להזמנה<b>'+total+' קרטון</b></div><button class="cp" id="cp">העתק</button><a class="go'+(total?'':' off')+'" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(text())+'">שלח בוואטסאפ</a></div></div>';
+  $('cp').onclick=e=>{navigator.clipboard.writeText(text()).then(()=>{e.target.textContent='הועתק ✓'},()=>{})};
+}
+root.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const id=b.dataset.i,y=scrollY;q[id]=Math.max(0,(q[id]||0)+ +b.dataset.d);save();draw();scrollTo(0,y)});
+let started=false;
+onAuthStateChanged(auth,async u=>{
+  if(!u||u.isAnonymous)return home();
+  try{const m=(await Promise.race([getDoc(doc(db,'members/'+u.uid)),new Promise((_,n)=>setTimeout(()=>n(0),12000))])).data();if(!m||m.role!=='admin'||m.active!==true)return home()}
+  catch(e){return say('לא הצלחנו להתחבר. לבדוק אינטרנט ולרענן.')}
+  if(started)return;started=true;
+  onSnapshot(doc(db,'bakery/by/inventory/latest'),s=>{const d=s.data();const same=data&&d&&data.ts===d.ts;data=d||null;if(!same){if(data)load();else q={};}draw()},e=>say(e&&e.code==='permission-denied'?'ההרשאה לטבלה עוד לא הופעלה ב-Firebase.':'שגיאה בטעינה. לרענן.'));
+});
+</script>
+</body>
+</html>
