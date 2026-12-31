@@ -27,6 +27,7 @@
 
     if (d.idt === 'pass') docs.push('צילום דרכון', 'אישור או רישיון שהייה בישראל');
     else docs.push('צילום תעודת זהות', 'צילום הספח');
+    if (d.army === 'yes') docs.push('צילום חוגר');
     if (d.fam === 'separated') docs.push('אישור פקיד שומה על פירוד');
 
     if (res) t.r1 = true;
@@ -51,7 +52,7 @@
       if (d.solE && yr(d.solE) < YEAR - 3) notes.push('השירות הסתיים לפני יותר מ-3 שנים, וייתכן שההקלה כבר הסתיימה. לבדוק עם רואת החשבון.');
     }
     if (has(d.rel, 'degree')) { t.r15 = true; docs.push('הצהרה בטופס 119'); }
-    if (has(d.rel, 'reserve')) { t.r16 = true; docs.push('אישור מצה"ל על שירות מילואים כלוחם'); }
+    if (has(d.rel, 'reserve')) { t.r16 = true; docs.push('אישור מילואים כלוחם לעניין סעיף 39ב'); }
 
     if (d.since === 'in' && d.noInc === 'yes') { t.t1 = true; docs.push('הוכחה שלא הייתה הכנסה, למשל אישור שהייה בחו"ל או אישור מחלה'); }
     if (other && d.coord === 'ask') t.t2 = true;
