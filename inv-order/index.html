@@ -26,7 +26,7 @@ button{font-family:inherit}
 .st{display:flex;align-items:center;gap:6px;direction:ltr}
 .st button{width:44px;height:44px;border-radius:12px;border:0;font-size:24px;cursor:pointer}
 .st .m{background:#f4e6c8;color:#1a1410}.st .p{background:#8a5a0e;color:#fff}
-.q{min-width:34px;text-align:center;font-size:23px;font-weight:500;color:#7a6c5f}.on .q{font-weight:700;color:#7a4e0b}
+.q{width:64px;height:44px;text-align:center;font-size:23px;font-weight:500;color:#7a6c5f;border:1.5px solid #e0d5c3;border-radius:12px;background:#fff;font-family:inherit;padding:0;-moz-appearance:textfield}.q::-webkit-outer-spin-button,.q::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.on .q{font-weight:700;color:#7a4e0b;border-color:#8a5a0e}.q:focus{outline:2px solid #8a5a0e}
 .ch{display:flex;flex-wrap:wrap;gap:6px}
 .ch div{background:#f6f2ea;border-radius:10px;padding:4px 10px;font-size:14px}.ch span{color:#5d5046}
 .none{font-size:14px;color:#7a6c5f}
@@ -66,12 +66,19 @@ function draw(){
    +(stale?'<div class="note">שים לב: זה המלאי האחרון שהתקבל, מתאריך '+esc(data.date.split('-').reverse().join('.'))+'. העובד עוד לא שלח מלאי להיום.</div>':'')
    +'<div class="list">'+data.items.map(i=>{
       const rows=(i.rows||[]).slice().sort((a,b)=>ORDER.indexOf(a.l)-ORDER.indexOf(b.l)),n=q[i.id]||0;
-      return'<div class="it'+(n>0?' on':'')+'"><div class="row1"><div class="nm">'+esc(i.n)+'</div><div class="st"><button class="m" data-i="'+esc(i.id)+'" data-d="-1" aria-label="פחות">−</button><span class="q">'+n+'</span><button class="p" data-i="'+esc(i.id)+'" data-d="1" aria-label="יותר">+</button></div></div>'
+      return'<div class="it'+(n>0?' on':'')+'"><div class="row1"><div class="nm">'+esc(i.n)+'</div><div class="st"><button class="m" data-i="'+esc(i.id)+'" data-d="-1" aria-label="פחות">−</button><input class="q" type="text" inputmode="numeric" pattern="[0-9]*" value="'+n+'" data-q="'+esc(i.id)+'" aria-label="כמות קרטונים"><button class="p" data-i="'+esc(i.id)+'" data-d="1" aria-label="יותר">+</button></div></div>'
        +'<div class="ch">'+(rows.length?rows.map(r=>'<div><span>'+esc(r.l)+':</span> '+esc(r.t)+'</div>').join(''):'<span class="none">לא דווח מלאי</span>')+'</div></div>'}).join('')+'</div>'
-   +'<div class="bar"><div><div class="tot">סה״כ להזמנה<b>'+total+' קרטון</b></div><button class="cp" id="cp">העתק</button><a class="go'+(total?'':' off')+'" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(text())+'">שלח בוואטסאפ</a></div></div>';
+   +'<div class="bar"><div><div class="tot">סה״כ להזמנה<b id="tt">'+total+' קרטון</b></div><button class="cp" id="cp">העתק</button><a id="wa" class="go'+(total?'':' off')+'" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(text())+'">שלח בוואטסאפ</a></div></div>';
   $('cp').onclick=e=>{navigator.clipboard.writeText(text()).then(()=>{e.target.textContent='הועתק ✓'},()=>{})};
 }
 root.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const id=b.dataset.i,y=scrollY;q[id]=Math.max(0,(q[id]||0)+ +b.dataset.d);save();draw();scrollTo(0,y)});
+root.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.q===undefined)return;
+  const v=parseInt(String(t.value).replace(/\D/g,''),10)||0;q[t.dataset.q]=v;save();
+  t.closest('.it').classList.toggle('on',v>0);
+  const total=data.items.reduce((a,i)=>a+(q[i.id]||0),0);$('tt').textContent=total+' קרטון';
+  const w=$('wa');w.href='https://wa.me/?text='+encodeURIComponent(text());w.classList.toggle('off',!total)});
+root.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.q!==undefined)e.target.select()});
+root.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.q!==undefined)t.value=q[t.dataset.q]||0});
 let started=false;
 onAuthStateChanged(auth,async u=>{
   if(!u||u.isAnonymous)return home();
